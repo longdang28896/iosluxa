@@ -1,0 +1,186 @@
+name: Build iOS LuxA CarPlay (.deb Rootless & Rootful)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'hobang_ios/**'
+      - 'simulator/**'
+      - '.github/workflows/build-ios.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: iosluxa-build
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run iOS CI Guard & Contract Tests
+        run: python3 hobang_ios/scripts/test_ios_guards.py
+
+      - name: Compute build version
+        run: |
+          IOS_VER="1.6.${GITHUB_RUN_NUMBER}"
+          echo "HOBANG_IOS_VERSION=${IOS_VER}" >> $GITHUB_ENV
+          echo "Building HoBang LuxA2.0 v${IOS_VER}"
+
+      - name: Install build dependencies + LLVM Clang 21
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates curl gnupg git unzip zip perl fakeroot rsync \
+            dpkg-dev xz-utils apt-utils zstd python3 libz3-dev libxml2 libncurses6
+
+          curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/llvm-archive-keyring.gpg
+          echo "deb [signed-by=/usr/share/keyrings/llvm-archive-keyring.gpg] http://apt.llvm.org/noble/ llvm-toolchain-noble-21 main" \
+            | sudo tee /etc/apt/sources.list.d/llvm-21.list
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-21
+
+      - name: Install Theos + Clang 21 (arm64e PAC DA) + ld64 956.6 + Procursus ldid
+        env:
+          CI: true
+          THEOS: /home/runner/theos
+        run: |
+          git clone --recursive --depth 1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/sdks" "$THEOS/bin" "$THEOS/toolchain/linux/iphone" /tmp/tc_unpack
+
+          curl -fsSL "https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz" -o /tmp/sdk.tar.xz
+          tar -xf /tmp/sdk.tar.xz -C "$THEOS/sdks/"
+          rm -f /tmp/sdk.tar.xz
+
+          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/download/main-update_3-eabca92/iOSToolchain-x86_64.tar.xz" -o /tmp/toolchain.tar.xz
+          tar -xf /tmp/toolchain.tar.xz -C /tmp/tc_unpack
+          if [ -d /tmp/tc_unpack/bin ]; then
+            mv /tmp/tc_unpack/* "$THEOS/toolchain/linux/iphone/"
+          elif [ -d /tmp/tc_unpack/linux/iphone/bin ]; then
+            mv /tmp/tc_unpack/linux/iphone/* "$THEOS/toolchain/linux/iphone/"
+          else
+            BIN_DIR="$(find /tmp/tc_unpack -maxdepth 3 -name bin -type d | head -n 1)"
+            mv "$(dirname "$BIN_DIR")"/* "$THEOS/toolchain/linux/iphone/"
+          fi
+          rm -rf /tmp/tc_unpack /tmp/toolchain.tar.xz
+          rm -rf "$THEOS/toolchain/linux/iphone/include/c++"
+
+          curl -fsSL "https://github.com/ProcursusTeam/ldid/releases/download/v2.1.5-procursus8/ldid_linux_x86_64" -o "$THEOS/bin/ldid"
+          chmod +x "$THEOS/bin/ldid"
+          cp "$THEOS/bin/ldid" "$THEOS/toolchain/linux/iphone/bin/ldid"
+
+          rm -f "$THEOS/toolchain/linux/iphone/bin/clang" "$THEOS/toolchain/linux/iphone/bin/clang++"
+          cat <<'WRAP' > "$THEOS/toolchain/linux/iphone/bin/clang"
+          #!/usr/bin/env bash
+          exec /usr/bin/clang-21 -B /home/runner/theos/toolchain/linux/iphone/bin "$@"
+          WRAP
+          cat <<'WRAP' > "$THEOS/toolchain/linux/iphone/bin/clang++"
+          #!/usr/bin/env bash
+          exec /usr/bin/clang++-21 -B /home/runner/theos/toolchain/linux/iphone/bin "$@"
+          WRAP
+          chmod +x "$THEOS/toolchain/linux/iphone/bin/clang" "$THEOS/toolchain/linux/iphone/bin/clang++"
+
+          echo "THEOS=$THEOS" >> $GITHUB_ENV
+          echo "$THEOS/bin" >> $GITHUB_PATH
+          echo "$THEOS/toolchain/linux/iphone/bin" >> $GITHUB_PATH
+
+      - name: Build Rootless & Rootful .deb Packages
+        working-directory: hobang_ios
+        run: |
+          chmod +x scripts/build_all.sh scripts/build_sileo_repo.sh
+          ./scripts/build_all.sh
+          ./scripts/build_sileo_repo.sh
+
+      - name: Verify Mach-O arm64e ABI & ObjC PAC DA signatures
+        run: |
+          python3 - <<'PYEOF'
+          import os, struct, subprocess, sys, tempfile
+          checks = [
+              ("hobang_ios/dist/HoBang_iOS_Rootless_Sileo.deb", "var/jb/", 15),
+              ("hobang_ios/dist/HoBang_iOS_Rootful_Sileo.deb", "", 13),
+          ]
+          ok = True
+          for deb, prefix, expected_arm64_min in checks:
+              print(f"*** Verifying {deb} ***")
+              with tempfile.TemporaryDirectory() as td:
+                  subprocess.check_call(["dpkg-deb", "-x", deb, td])
+                  for rel in [
+                      f"{prefix}Library/MobileSubstrate/DynamicLibraries/HoBang.dylib",
+                      f"{prefix}Library/PreferenceBundles/HoBangPrefs.bundle/HoBangPrefs",
+                  ]:
+                      path = os.path.join(td, rel)
+                      if not os.path.isfile(path):
+                          print(f"  [FAIL] Missing binary {rel} in {deb}")
+                          ok = False
+                          continue
+                      b = open(path, "rb").read()
+                      magic, nfat = struct.unpack(">II", b[:8])
+                      checked_objc = False
+                      for i in range(nfat):
+                          ct, cs, off, sz, _ = struct.unpack(">IIIII", b[8+i*20:28+i*20])
+                          m_ct, m_cs, _, ncmds = struct.unpack("<IIII", b[off+4:off+20])
+                          is_arm64e = (cs & 0xFF) == 2
+                          if is_arm64e and (cs != 0x80000002 or m_cs != 0x80000002):
+                              print("  [FAIL] arm64e cpusubtype is not 0x80000002!")
+                              ok = False
+                          p = off + 32
+                          has_sig = False
+                          for _ in range(ncmds):
+                              cmd, cmdsz = struct.unpack("<II", b[p:p+8])
+                              if cmd == 0x32:
+                                  plat, minos, sdk = struct.unpack("<III", b[p+8:p+20])
+                                  maj = minos >> 16
+                                  if not is_arm64e and maj > expected_arm64_min:
+                                      print(f"    [FAIL] arm64 minos {maj} > expected {expected_arm64_min}!")
+                                      ok = False
+                              elif cmd == 0x1D:
+                                  has_sig = True
+                              elif cmd == 0x19 and is_arm64e:
+                                  nsects = struct.unpack("<I", b[p+64:p+68])[0]
+                                  for s in range(nsects):
+                                      sp = p + 72 + s * 80
+                                      secn = b[sp:sp+16].rstrip(b"\x00").decode("ascii", "ignore")
+                                      if secn == "__objc_data":
+                                          checked_objc = True
+                                          foff = struct.unpack("<I", b[sp+48:sp+52])[0]
+                                          for q, label in ((0, "isa"), (8, "super")):
+                                              v = struct.unpack("<Q", b[off+foff+q:off+foff+q+8])[0]
+                                              auth = (v >> 63) & 1
+                                              key = (v >> 49) & 3
+                                              adiv = (v >> 48) & 1
+                                              div = (v >> 32) & 0xFFFF
+                                              if q == 0 and not (auth == 1 and key == 2 and adiv == 1 and div == 0x6ae1):
+                                                  ok = False
+                                              if q == 8 and not (auth == 1 and key == 2 and adiv == 1 and div == 0xb5ab):
+                                                  ok = False
+                              p += cmdsz
+                          if not has_sig:
+                              ok = False
+                      if not checked_objc:
+                          ok = False
+          if not ok:
+              sys.exit(1)
+          print("ALL ROOTLESS & ROOTFUL MACH-O / OBJC PAC DA CHECKS PASSED!")
+          PYEOF
+
+      - name: Upload Sileo .deb Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HoBang-iOS-Sileo-Debs
+          path: |
+            hobang_ios/dist/*.deb
+            hobang_ios/sileo-repo/**
+
+      - name: Publish .deb files to GitHub Release (latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest -R "${{ github.repository }}" >/dev/null 2>&1 || \
+            gh release create latest -R "${{ github.repository }}" --title "HoBang LuxA2.0 — iOS .deb (Rootless & Rootful)" --notes "Build tự động gồm cả Rootless (arm64 + arm64e) và Rootful (iOS 13-15)."
+          gh release upload latest -R "${{ github.repository }}" hobang_ios/dist/*.deb --clobber

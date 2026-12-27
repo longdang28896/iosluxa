@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VinFast Lux A2.0 — CarPlay Cockpit Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-brand">
+      <div class="vf-badge">V</div>
+      <div>
+        <h1>VinFast Lux A2.0 — CarPlay Cockpit Simulator</h1>
+        <p class="subtitle">Màn hình hiển thị thật 10.4" tỉ lệ 3:4 (768×1024 px) • Hỗ trợ CarPlay 16:9 nửa trên &amp; Full dọc 2021+</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <div class="zoom-group" title="Tỉ lệ hiển thị trên màn hình máy tính">
+        <button class="chip-btn" data-zoom="fit">Vừa màn hình</button>
+        <button class="chip-btn" data-zoom="0.65">65%</button>
+        <button class="chip-btn" data-zoom="0.8">80%</button>
+        <button class="chip-btn" data-zoom="1">1:1 (768×1024)</button>
+      </div>
+      <button id="btnToggleKeyboard" class="action-btn">⌨️ Test Bàn phím (InputUI)</button>
+      <button id="btnToggleRuler" class="action-btn">📐 Thước &amp; Vùng AC</button>
+      <button id="btnResetAll" class="action-btn danger">↺ Reset mặc định</button>
+    </div>
+  </header>
+
+  <main class="studio-grid">
+    <!-- LEFT: PURE VINFAST LUX A2.0 10.4" (768x1024 • 3:4) DISPLAY -->
+    <section class="console-stage">
+      <div class="console-scale-wrapper" id="consoleScaleWrapper">
+        <div class="luxa-display-frame">
+          <!-- 768x1024 Logical Screen -->
+          <div class="luxa-screen" id="luxaScreen">
+            <!-- 1. Topmost Black Clock + Phone Strip (~36px) -->
+            <div class="vf-top-clock-strip">
+              <div class="vf-clock-group">
+                <span class="vf-clock-digits" id="vfTopClock">05:27</span>
+                <span class="vf-clock-ampm" id="vfTopAmPm">Giờ chiều</span>
+              </div>
+              <span class="vf-phone-bt-icon" title="iPhone CarPlay USB đã kết nối">
+                <svg viewBox="0 0 20 20" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <rect x="6" y="2.5" width="8" height="15" rx="1.6" />
+                  <circle cx="10" cy="15" r="0.7" fill="currentColor" />
+                </svg>
+              </span>
+            </div>
+
+            <!-- 2. Metallic Blue VinFast V-Chevron Header (~52px) -->
+            <div class="vf-v-header">
+              <svg class="vf-v-bg" viewBox="0 0 768 52" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="vfBlueGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="#173866" />
+                    <stop offset="55%" stop-color="#0d2344" />
+                    <stop offset="100%" stop-color="#08152b" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,0 L768,0 L768,36 L440,36 L384,51 L328,36 L0,36 Z" fill="url(#vfBlueGrad)" />
+                <path d="M0,36 L328,36 L384,51 L440,36 L768,36" fill="none" stroke="#4f83c4" stroke-width="1.8" opacity="0.8" />
+              </svg>
+              <div class="vf-v-emblem" title="VinFast Home">
+                <svg viewBox="0 0 40 34" width="28" height="24">
+                  <defs>
+                    <linearGradient id="vSilver" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#ffffff" />
+                      <stop offset="50%" stop-color="#b8c4d4" />
+                      <stop offset="100%" stop-color="#6e7c91" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M4,4 L14,4 L20,21 L26,4 L36,4 L23,31 L17,31 Z" fill="url(#vSilver)" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- 3. Middle Body: CarPlay Frame + Lower VinFast Background/Widgets (when 16:9 mode) -->
+            <div class="vf-middle-stage" id="vfMiddleStage">
+              <!-- CarPlay Viewport Slot -->
+              <div class="carplay-slot" id="carplaySlot">
+                <div class="ruler-overlay hidden" id="rulerOverlay">
+                  <div class="ruler-ac-warning" id="rulerAcWarning">⚠ Cảnh báo: Dock đáy sát mép điều hòa — khuyên dùng Dock Trái hoặc Shrink Bottom ≥ 2%</div>
+                </div>
+
+                <div class="cp-viewport" id="cpViewport">
+                  <div class="cp-shrink-backdrop" id="cpShrinkBackdrop">
+                    <div class="cp-dashboard" id="cpDashboard">
+                      <aside class="hb-dock" id="hbDock">
+                        <div class="dock-cluster" id="dockCluster">
+                          <div class="dock-speed-wrap" id="dockSpeedWrap">
+                            <span class="dock-speed" id="dockSpeed">52</span>
+                            <span class="dock-unit">KM/H</span>
+                          </div>
+                        </div>
+                        <div class="dock-recents" id="dockRecents"></div>
+                        <div class="dock-actions">
+                          <button class="dock-btn" id="dockBtnLayout" title="Đổi kiểu chia & PiP">⊞</button>
+                          <button class="dock-btn" id="dockBtnApps" title="Tất cả ứng dụng">⋮⋮⋮</button>
+                          <button class="dock-btn hidden" id="dockBtnLock" title="Khóa / Mở khóa bố cục">🔒</button>
+                          <button class="dock-btn" id="dockBtnHome" title="Thu nhỏ về CarPlay gốc">⌂</button>
+                        </div>
+                      </aside>
+
+                      <button class="dock-reveal-pill hidden" id="dockRevealPill">❯ Dock</button>
+                      <div class="hb-workspace" id="hbWorkspace"></div>
+
+                      <button class="restore-pill hidden" id="restorePill">
+                        <span class="restore-dot"></span>
+                        <span id="restorePillText">LuxACarPlay</span>
+                      </button>
+
+                      <div class="keyboard-overlay hidden" id="keyboardOverlay">
+                        <div class="kb-header">
+                          <span>com.apple.InputUI — Bàn phím CarPlay</span>
+                          <button id="btnCloseKeyboard">Thu gọn ✕</button>
+                        </div>
+                        <div class="kb-keys">
+                          <div class="kb-row"><span>Q</span><span>W</span><span>E</span><span>R</span><span>T</span><span>Y</span><span>U</span><span>I</span><span>O</span><span>P</span></div>
+                          <div class="kb-row"><span>A</span><span>S</span><span>D</span><span>F</span><span>G</span><span>H</span><span>J</span><span>K</span><span>L</span></div>
+                          <div class="kb-row"><span>⇧</span><span>Z</span><span>X</span><span>C</span><span>V</span><span>B</span><span>N</span><span>M</span><span>⌫</span></div>
+                          <div class="kb-row kb-bottom"><span class="kb-wide">123</span><span class="kb-space">Dấu cách</span><span class="kb-go">Tìm kiếm</span></div>
+                        </div>
+                      </div>
+
+                      <div class="cp-modal-backdrop hidden" id="cpModalBackdrop">
+                        <div class="cp-modal" id="cpModal"></div>
+                      </div>
+                      <div class="hb-hud hidden" id="hbHud"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lower OEM Area (Visible in 16:9 Half-Screen Mode, hidden in 2021+ Full Portrait Mode) -->
+              <div class="vf-lower-oem-area" id="vfLowerOemArea">
+                <div class="vf-terrace-wallpaper"></div>
+                <div class="vf-oem-cards">
+                  <div class="vf-oem-card">
+                    <div class="oem-card-title">🎵 Media / Radio</div>
+                    <div class="oem-card-sub">FM 91.0 MHz • VOV Giao Thông • Nguồn: CarPlay USB</div>
+                  </div>
+                  <div class="vf-oem-card">
+                    <div class="oem-card-title">🚘 Trạng thái xe Lux A2.0</div>
+                    <div class="oem-card-sub">Nhiệt độ ngoài: 29°C • Áp suất lốp: 2.3 bar • Cửa: Đã khóa</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. Authentic VinFast Lux A2.0 Bottom Glowing Climate Strip (~150px) -->
+            <div class="vf-climate-strip">
+              <svg class="vf-climate-glow" viewBox="0 0 768 38" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="climateGlowGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ff2e63" />
+                    <stop offset="32%" stop-color="#ff2e63" />
+                    <stop offset="44%" stop-color="#00d4ff" />
+                    <stop offset="56%" stop-color="#00d4ff" />
+                    <stop offset="68%" stop-color="#1e90ff" />
+                    <stop offset="100%" stop-color="#1e90ff" />
+                  </linearGradient>
+                </defs>
+                <path d="M0,18 L240,18 Q285,18 320,33 L448,33 Q483,18 528,18 L768,18" fill="none" stroke="url(#climateGlowGrad)" stroke-width="3" />
+              </svg>
+
+              <div class="vf-climate-strip-inner">
+                <div class="vf-temp-zone">
+                  <button class="vf-temp-tap" id="btnTempLeftDown" title="Giảm nhiệt độ Lái">−</button>
+                  <span class="vf-temp-readout" id="acTempLeft">22°C</span>
+                  <button class="vf-temp-tap" id="btnTempLeftUp" title="Tăng nhiệt độ Lái">+</button>
+                </div>
+
+                <div class="vf-climate-center">
+                  <div class="vf-ac-graphics">
+                    <div class="vf-occupant-box" id="btnCycleFan" title="Nhấn để chỉnh quạt gió">
+                      <svg viewBox="0 0 64 52" width="58" height="46">
+                        <circle cx="24" cy="14" r="4.5" fill="#e2e8f0" />
+                        <path d="M12 18 L18 36 L34 36" stroke="#94a3b8" stroke-width="3.5" stroke-linecap="round" fill="none" />
+                        <path d="M23 20 L27 32 L38 34 L41 42" stroke="#e2e8f0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+                        <path d="M46 14 L34 18 M34 18 L38 15 M34 18 L38 21" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" />
+                        <path d="M48 25 L34 25 M34 25 L38 22 M34 25 L38 28" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" />
+                        <path d="M46 38 L37 42" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round" />
+                      </svg>
+                      <div class="vf-fan-bars" id="acFanBars"></div>
+                    </div>
+
+                    <div class="vf-ac-icons-col">
+                      <button class="vf-mini-ac-btn active" id="btnRecirc" title="Lấy gió trong">
+                        <svg viewBox="0 0 28 20" width="24" height="18" fill="none" stroke="currentColor" stroke-width="1.6">
+                          <path d="M3 13 L6 7 L19 7 L24 11 L24 15 L3 15 Z" />
+                          <path d="M16 11 C13 9 9 11 11 13" stroke="#38bdf8" stroke-width="1.8" />
+                        </svg>
+                      </button>
+                      <button class="vf-mini-ac-btn active" id="btnAcToggle" title="Bật/tắt A/C">❄</button>
+                    </div>
+                  </div>
+
+                  <div class="vf-auto-row">
+                    <button class="vf-auto-label active" id="btnAutoAc">Tự động</button>
+                    <span class="vf-ruler-inline" id="rulerViewportLabel">CarPlay: 768×432 (16:9)</span>
+                  </div>
+                </div>
+
+                <div class="vf-temp-zone">
+                  <button class="vf-temp-tap" id="btnTempRightDown" title="Giảm nhiệt độ Phụ">−</button>
+                  <span class="vf-temp-readout" id="acTempRight">22°C</span>
+                  <button class="vf-temp-tap" id="btnTempRightUp" title="Tăng nhiệt độ Phụ">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: CONTROL STUDIO, PREFERENCES & GEOMETRY INSPECTOR -->
+    <aside class="studio-panel">
+      <nav class="studio-tabs">
+        <button class="tab-btn active" data-tab="layout">Chia màn hình &amp; PiP</button>
+        <button class="tab-btn" data-tab="dock">Dock &amp; Chuẩn Xe</button>
+        <button class="tab-btn" data-tab="inspector">Thông số Pixel</button>
+        <button class="tab-btn" data-tab="export">Cá nhân hóa &amp; Export</button>
+      </nav>
+
+      <!-- TAB 1: LAYOUT & PIP -->
+      <div class="tab-content active" id="tab-layout">
+        <div class="panel-card">
+          <h3>5 Kiểu chia tối ưu cho Lux A2.0</h3>
+          <p class="card-hint">Kéo vách ngăn hoặc kéo ô PiP trực tiếp trên màn hình xe bên trái.</p>
+          <div class="layout-grid" id="layoutModeGrid"></div>
+        </div>
+
+        <div class="panel-card" id="pipControlCard">
+          <h3>Tùy chỉnh PiP (Hình trong Hình)</h3>
+          <div class="control-row">
+            <label>Vị trí góc PiP (hoặc kéo trực tiếp trên màn hình)</label>
+            <div class="segmented" id="pipCornerSeg">
+              <button data-corner="0">Trên Trái</button>
+              <button data-corner="1">Trên Phải</button>
+              <button data-corner="2">Dưới Trái</button>
+              <button data-corner="3">Dưới Phải</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <label>Kích thước PiP</label>
+            <div class="segmented" id="pipSizeSeg">
+              <button data-size="0">S (Gọn 28%)</button>
+              <button data-size="1">M (Chuẩn 35%)</button>
+              <button data-size="2">L (Lớn 44%)</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btnSwapPip" class="action-btn primary">⇄ Đổi chỗ Chính ↔ PiP</button>
+            <button id="btnResetSplit" class="action-btn">↺ Reset tỉ lệ chia</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Độ mềm &amp; Bo góc thẻ chia màn (UI Softness)</h3>
+          <div class="control-row">
+            <label>Bo góc &amp; Khoảng cách thẻ (bỏ viền vuông cứng)</label>
+            <div class="segmented" id="cornerStyleSeg">
+              <button data-corner-style="0">Gọn (14px)</button>
+              <button data-corner-style="1">Mềm (20px)</button>
+              <button data-corner-style="2">Siêu bo (24px)</button>
+            </div>
+          </div>
+          <label class="toggle-item">
+            <span>
+              <strong>Nền kính mờ &amp; Bóng nổi dịu (Soft Glass)</strong>
+              <small>Thanh nổi viên thuốc + nền gradient mượt hòa vào màn hình</small>
+            </span>
+            <input type="checkbox" id="chkSoftGlass" />
+          </label>
+          <label class="toggle-item">
+            <span>
+              <strong>Tự mờ tiêu đề ô sau 3.5s (Auto-fade)</strong>
+              <small>Giữ mặt app sạch khi lái • chạm/rê chuột vào ô để hiện lại</small>
+            </span>
+            <input type="checkbox" id="chkAutoFadeHeaders" />
+          </label>
+        </div>
+
+        <div class="panel-card">
+          <h3>Ứng dụng trên từng ô (Pane)</h3>
+          <div id="paneAssignList" class="pane-assign-list"></div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Chế độ hiển thị ứng dụng &amp; Chống chạm nhầm</h3>
+          <label class="toggle-item">
+            <span>
+              <strong>Giữ bố cục gốc iPhone (Stretch)</strong>
+              <small>Tắt = app tự dàn trang 1:1 theo ô chia (khuyên dùng)</small>
+            </span>
+            <input type="checkbox" id="chkKeepNative" />
+          </label>
+          <label class="toggle-item">
+            <span>
+              <strong>Hiện thanh tiêu đề trên từng ô</strong>
+              <small>Hiện tên app + nút Đổi app / Phóng to</small>
+            </span>
+            <input type="checkbox" id="chkPaneHeaders" />
+          </label>
+          <label class="toggle-item">
+            <span>
+              <strong>Khóa bố cục (chống chạm nhầm khi lái)</strong>
+              <small>Khóa kéo vách ngăn và nút đóng nhanh</small>
+            </span>
+            <input type="checkbox" id="chkLayoutLocked" />
+          </label>
+        </div>
+      </div>
+
+      <!-- TAB 2: DOCK & CAR DISPLAY MODE -->
+      <div class="tab-content" id="tab-dock">
+        <div class="panel-card">
+          <h3>Chế độ khung CarPlay trên VinFast Lux A2.0</h3>
+          <div class="control-row">
+            <label>Kiểu vùng hiển thị CarPlay của xe bạn</label>
+            <select id="selCarResolution">
+              <option value="768x432">Lux A2.0 Nửa trên ~16:9 (768 × 432 px)</option>
+              <option value="800x480">Lux A2.0 Khung ngang 800×480 (scale 768w)</option>
+              <option value="768x786">Lux A2.0 CarPlay Zin 2021+ Full Dọc (768 × 786 px)</option>
+            </select>
+          </div>
+          <div class="control-row">
+            <label>Giao diện Sáng / Tối</label>
+            <div class="segmented" id="themeModeSeg">
+              <button data-theme="1">Tối (Ban đêm)</button>
+              <button data-theme="2">Sáng (Ban ngày)</button>
+            </div>
+          </div>
+          <div class="control-row">
+            <label>Cỡ chữ &amp; Nút bấm (`uiScaleSize`)</label>
+            <div class="segmented" id="uiScaleSeg">
+              <button data-uiscale="0">Gọn</button>
+              <button data-uiscale="1">Tiêu chuẩn</button>
+              <button data-uiscale="2">To dễ bấm</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Thanh Dock điều khiển</h3>
+          <label class="toggle-item">
+            <span><strong>Hiện thanh Dock</strong></span>
+            <input type="checkbox" id="chkShowDock" />
+          </label>
+          <div class="control-row">
+            <label>Vị trí Dock (Khuyên dùng Cạnh trái để giữ chiều cao vùng CarPlay)</label>
+            <div class="segmented" id="dockPosSeg">
+              <button data-dock="0">Cạnh trái</button>
+              <button data-dock="1">Cạnh dưới</button>
+              <button data-dock="2">Cạnh phải</button>
+            </div>
+          </div>
+          <label class="toggle-item">
+            <span><strong>Dock trong suốt</strong></span>
+            <input type="checkbox" id="chkDockTransparent" />
+          </label>
+          <label class="toggle-item">
+            <span><strong>Tự ẩn Dock (Auto-hide)</strong></span>
+            <input type="checkbox" id="chkAutoHideDock" />
+          </label>
+          <label class="toggle-item">
+            <span><strong>Hiện tốc độ GPS giả lập</strong></span>
+            <input type="checkbox" id="chkShowGPS" />
+          </label>
+          <div class="control-row">
+            <label>Tốc độ xe giả lập: <strong id="lblSimSpeed">52 km/h</strong></label>
+            <input type="range" id="rngSimSpeed" min="0" max="140" value="52" />
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Thu nhỏ màn hình (Né viền / dải điều hòa đáy)</h3>
+          <label class="toggle-item">
+            <span><strong>Bật thu nhỏ vùng hiển thị</strong></span>
+            <input type="checkbox" id="chkShrinkEnabled" />
+          </label>
+          <div class="shrink-sliders">
+            <div class="slider-row">
+              <span>Trên (Top)</span>
+              <input type="range" id="rngShrinkTop" min="0" max="15" value="0" />
+              <strong id="valShrinkTop">0%</strong>
+            </div>
+            <div class="slider-row">
+              <span>Dưới (Bottom - AC)</span>
+              <input type="range" id="rngShrinkBottom" min="0" max="20" value="0" />
+              <strong id="valShrinkBottom">0%</strong>
+            </div>
+            <div class="slider-row">
+              <span>Trái (Left)</span>
+              <input type="range" id="rngShrinkLeft" min="0" max="15" value="0" />
+              <strong id="valShrinkLeft">0%</strong>
+            </div>
+            <div class="slider-row">
+              <span>Phải (Right)</span>
+              <input type="range" id="rngShrinkRight" min="0" max="15" value="0" />
+              <strong id="valShrinkRight">0%</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PIXEL GEOMETRY INSPECTOR -->
+      <div class="tab-content" id="tab-inspector">
+        <div class="panel-card">
+          <h3>Kiểm tra kích thước &amp; vùng chạm thực tế</h3>
+          <p class="card-hint">Kiểm chứng kích thước từng ô CarPlay trước khi build `.deb`.</p>
+          <div id="geometryTableWrap"></div>
+          <div id="geometryWarnings" class="warning-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PERSONALIZE & EXPORT -->
+      <div class="tab-content" id="tab-export">
+        <div class="panel-card">
+          <h3>Thông tin cá nhân hóa Tweak</h3>
+          <div class="form-grid">
+            <label>Tên Tweak
+              <input type="text" id="inpTweakName" value="LuxACarPlay" />
+            </label>
+            <label>Package ID
+              <input type="text" id="inpPackageId" value="com.luxa.carplay" />
+            </label>
+            <label>Tên tác giả / Maintainer
+              <input type="text" id="inpAuthorName" value="LuxA Owner" />
+            </label>
+            <label>Phiên bản
+              <input type="text" id="inpVersion" value="2.0.0" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h3>Xuất cấu hình sang iPhone / Mã nguồn Theos</h3>
+          <div class="btn-row">
+            <button id="btnCopyPrefsJson" class="action-btn primary">📋 Copy JSON Preferences</button>
+            <button id="btnCopyObjcConsts" class="action-btn">📋 Copy Hằng số HBConfig.h</button>
+          </div>
+          <pre id="exportPreview" class="code-box"></pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

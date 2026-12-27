@@ -1,0 +1,20 @@
+# Build caches & temporary Windows/Theos outputs
+.build_win/
+*/.build_win/
+.theos/
+*/.theos/
+*/prefs/.theos/
+hobang_ios/dist/
+hobang_ios/sileo-repo/
+*.o
+*.mm.tmp
+__pycache__/
+*.pyc
+
+# Scratch / legacy prototype directories kept locally only
+tweak/
+HoBang_iOS_Rootless_Sileo.deb
+
+# OS & editor files
+.DS_Store
+Thumbs.db
