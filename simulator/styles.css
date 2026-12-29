@@ -37,12 +37,12 @@ body {
 
 .topbar-brand { display: flex; align-items: center; gap: 12px; }
 .vf-badge {
-  width: 38px; height: 38px; border-radius: 10px;
-  background: linear-gradient(135deg, #d82b2b, #7d1111);
-  display: grid; place-items: center;
-  font-weight: 900; font-size: 20px;
-  box-shadow: 0 4px 14px rgba(216, 43, 43, 0.35);
+  width: 40px; height: 40px; border-radius: 11px;
+  background: transparent;
+  overflow: hidden; flex-shrink: 0;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
 }
+.vf-badge-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .topbar-brand h1 { margin: 0; font-size: 15px; font-weight: 700; }
 .subtitle { margin: 2px 0 0; font-size: 11px; color: var(--text-dim); }
 .topbar-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -709,6 +709,7 @@ body {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 .restore-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; }
+.restore-logo { width: 18px; height: 18px; border-radius: 5px; object-fit: cover; display: block; }
 .hb-hud { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 42; background: rgba(12, 18, 32, 0.84); backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.14); color: #fff; padding: 7px 16px; border-radius: 999px; font-size: 12px; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,0.4); }
 
 /* Right Studio Panel */

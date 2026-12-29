@@ -23,12 +23,11 @@
 
   // Curated layout modes matching HBTypes.h enum IDs for Lux A2.0 Full Portrait (768x786) & Widescreen
   const LAYOUT_MODES = [
-    { id: 4, name: "1 Chính Trên + 2 Phụ Dưới", desc: "Khớp bố cục CarPlay zin Lux A2.0", panes: 3, defaultPrimary: 0.54 },
-    { id: 3, name: "1 Chính Trái + 2 Phụ Phải", desc: "Kiểu 1 chính 2 phụ kinh điển", panes: 3, defaultPrimary: 0.58 },
-    { id: 2, name: "Chia Trên / Dưới", desc: "2 ô ngang 2:1 (Maps + YouTube)", panes: 2, defaultPrimary: 0.54 },
-    { id: 6, name: "Chính + PiP nổi", desc: "Nền 100% + ô PiP kéo góc", panes: 2, defaultPrimary: 1.0 },
-    { id: 0, name: "Toàn màn hình", desc: "1 ô rộng 100%", panes: 1, defaultPrimary: 1.0 },
-    { id: 1, name: "Chia đôi Trái | Phải", desc: "2 cột đứng kéo tự do", panes: 2, defaultPrimary: 0.56 }
+    { id: 4, name: "1 Chính Trên + 2 Phụ Dưới", desc: "Ưu tiên 3 ô • Chuẩn Lux A2.0", panes: 3, defaultPrimary: 0.54 },
+    { id: 3, name: "1 Chính Trái + 2 Phụ Phải", desc: "Ưu tiên 3 ô • Kinh điển", panes: 3, defaultPrimary: 0.58 },
+    { id: 6, name: "Hình trong Hình (PiP)", desc: "Nền 100% + ô PiP kéo góc", panes: 2, defaultPrimary: 1.0 },
+    { id: 2, name: "Chia Trên / Dưới", desc: "2 ô ngang 2:1 (Maps + Video)", panes: 2, defaultPrimary: 0.54 },
+    { id: 0, name: "Toàn màn hình", desc: "1 ô rộng 100%", panes: 1, defaultPrimary: 1.0 }
   ];
 
   function getLayoutModeSpec(id) {
@@ -49,8 +48,8 @@
 
   const DEFAULT_STATE = {
     tweakName: "LuxACarPlay",
-    packageId: "com.luxa.carplay",
-    authorName: "longdang28896",
+    packageId: "com.hobang.carplay",
+    authorName: "Louhoang288",
     version: "1.6.0",
 
     carResolution: "768x786",
@@ -80,7 +79,7 @@
     dockTransparent: true,
     autoHideDock: false,
     dockRevealed: true,
-    showGPSSpeed: true,
+    showGPSSpeed: false,
     simSpeed: 52,
 
     screenShrinkEnabled: false,
@@ -100,7 +99,7 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem("luxa_carplay_sim_v7");
+      const raw = localStorage.getItem("luxa_carplay_louhoang288_v1");
       if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
     } catch (_) {}
     return { ...DEFAULT_STATE };
@@ -108,7 +107,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem("luxa_carplay_sim_v7", JSON.stringify(state));
+      localStorage.setItem("luxa_carplay_louhoang288_v1", JSON.stringify(state));
     } catch (_) {}
   }
 
@@ -1243,4 +1242,5 @@
   setInterval(updateClock, 15000);
   bindEvents();
   renderAll();
+  showHud("Xin chào Louhoang288 • Chúc bạn lái xe an toàn");
 })();

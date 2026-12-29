@@ -434,23 +434,23 @@ static const CGFloat kHBPaneSpacing = 9.0;
     viewSwipeLeft.direction = UISwipeGestureRecognizerDirectionLeft;
     [self.view addGestureRecognizer:viewSwipeLeft];
 
-    // Nút tròn nổi mang logo ứng dụng (Hình 1) khi thu nhỏ về CarPlay gốc
+    // Nút tròn nổi mang logo riêng Louhoang288 khi thu nhỏ về CarPlay gốc
     _restorePillButton = [UIButton buttonWithType:UIButtonTypeCustom];
     NSData *pillIconData = [NSData dataWithBytesNoCopy:(void *)kHBIconPNGBytes length:kHBIconPNGSize freeWhenDone:NO];
     UIImage *pillImg = [[UIImage imageWithData:pillIconData] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
     if (pillImg) {
         [_restorePillButton setImage:pillImg forState:UIControlStateNormal];
         _restorePillButton.imageView.contentMode = UIViewContentModeScaleAspectFit;
-        _restorePillButton.contentEdgeInsets = UIEdgeInsetsMake(7.0, 7.0, 7.0, 7.0);
+        _restorePillButton.contentEdgeInsets = UIEdgeInsetsMake(2.0, 2.0, 2.0, 2.0);
     } else {
-        [_restorePillButton setTitle:@"HB" forState:UIControlStateNormal];
-        [_restorePillButton setTitleColor:[UIColor colorWithRed:0.95 green:0.84 blue:0.48 alpha:1.0] forState:UIControlStateNormal];
+        [_restorePillButton setTitle:@"LH" forState:UIControlStateNormal];
+        [_restorePillButton setTitleColor:[UIColor colorWithRed:0.40 green:0.84 blue:1.00 alpha:1.0] forState:UIControlStateNormal];
         _restorePillButton.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
     }
-    _restorePillButton.backgroundColor = [UIColor colorWithRed:0.05 green:0.07 blue:0.12 alpha:0.96];
-    _restorePillButton.layer.cornerRadius = 22.0;
-    _restorePillButton.layer.borderWidth = 1.5;
-    _restorePillButton.layer.borderColor = [UIColor colorWithRed:0.83 green:0.69 blue:0.22 alpha:0.85].CGColor;
+    _restorePillButton.backgroundColor = [UIColor colorWithRed:0.03 green:0.06 blue:0.12 alpha:0.96];
+    _restorePillButton.layer.cornerRadius = 14.0;
+    _restorePillButton.layer.borderWidth = 1.2;
+    _restorePillButton.layer.borderColor = [UIColor colorWithRed:0.35 green:0.78 blue:1.00 alpha:0.75].CGColor;
     _restorePillButton.clipsToBounds = YES;
     _restorePillButton.hidden = YES;
     [_restorePillButton addTarget:self action:@selector(onRestorePillTapped) forControlEvents:UIControlEventTouchUpInside];
@@ -468,8 +468,8 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
     UIView *splash = [[UIView alloc] initWithFrame:self.view.bounds];
     splash.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    splash.backgroundColor = [UIColor colorWithRed:0.03 green:0.04 blue:0.06 alpha:1.0];
-    splash.userInteractionEnabled = YES; // Chặn chạm xuyên xuống trong 6 giây khởi động bắt buộc
+    splash.backgroundColor = [UIColor colorWithRed:0.02 green:0.04 blue:0.09 alpha:1.0];
+    splash.userInteractionEnabled = YES;
 
     CGFloat w = splash.bounds.size.width;
     CGFloat h = splash.bounds.size.height;
@@ -478,61 +478,59 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
     NSData *logoData = [NSData dataWithBytesNoCopy:(void *)kHBLogoPNGBytes length:kHBLogoPNGSize freeWhenDone:NO];
     UIImage *logoImg = [UIImage imageWithData:logoData];
-    CGFloat logoH = MIN(h * 0.46, 200.0);
-    CGFloat logoW = MIN(w * 0.66, logoH * 1.6);
+    CGFloat logoSide = MIN(MIN(w * 0.42, h * 0.36), 156.0);
 
     UIImageView *logoIV = nil;
     if (logoImg) {
         logoIV = [[UIImageView alloc] initWithImage:logoImg];
         logoIV.contentMode = UIViewContentModeScaleAspectFit;
-        logoIV.frame = CGRectMake(cx - logoW * 0.5, cy - logoH * 0.5 - 38.0, logoW, logoH);
+        logoIV.frame = CGRectMake(cx - logoSide * 0.5, cy - logoSide * 0.5 - 42.0, logoSide, logoSide);
         [splash addSubview:logoIV];
     }
 
-    // Dòng chữ thương hiệu ứng dụng: HoBang
-    CGFloat titleY = cy + logoH * 0.5 - 26.0;
+    // Thương hiệu cá nhân hóa & lời chào riêng của Louhoang288
+    CGFloat titleY = cy + logoSide * 0.5 - 28.0;
     UILabel *sub = [[UILabel alloc] initWithFrame:CGRectMake(20.0, titleY, w - 40.0, 28.0)];
     sub.textAlignment = NSTextAlignmentCenter;
-    NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] initWithString:@"HoBang"];
-    [attr addAttribute:NSKernAttributeName value:@(6.5) range:NSMakeRange(0, attr.length)];
-    [attr addAttribute:NSFontAttributeName value:[UIFont systemFontOfSize:21.0 weight:UIFontWeightSemibold] range:NSMakeRange(0, attr.length)];
-    [attr addAttribute:NSForegroundColorAttributeName value:[UIColor colorWithRed:0.95 green:0.87 blue:0.62 alpha:1.0] range:NSMakeRange(0, attr.length)];
+    NSMutableAttributedString *attr = [[NSMutableAttributedString alloc] initWithString:@"LUX A2.0 • LOUHOANG288"];
+    [attr addAttribute:NSKernAttributeName value:@(4.2) range:NSMakeRange(0, attr.length)];
+    [attr addAttribute:NSFontAttributeName value:[UIFont systemFontOfSize:19.0 weight:UIFontWeightBold] range:NSMakeRange(0, attr.length)];
+    [attr addAttribute:NSForegroundColorAttributeName value:[UIColor colorWithRed:0.78 green:0.93 blue:1.00 alpha:1.0] range:NSMakeRange(0, attr.length)];
     sub.attributedText = attr;
     [splash addSubview:sub];
 
-    // Thanh tiến trình tải vào ứng dụng (0% -> 100% trong đúng 5 giây)
-    CGFloat barW = MIN(260.0, w * 0.42);
+    // Thanh tiến trình cyan-violet hợp tông logo
+    CGFloat barW = MIN(260.0, w * 0.44);
     CGFloat barH = 5.0;
-    CGFloat barY = titleY + 38.0;
+    CGFloat barY = titleY + 36.0;
     UIView *track = [[UIView alloc] initWithFrame:CGRectMake(cx - barW * 0.5, barY, barW, barH)];
-    track.backgroundColor = [UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.20];
+    track.backgroundColor = [UIColor colorWithRed:0.20 green:0.55 blue:0.98 alpha:0.22];
     track.layer.cornerRadius = barH * 0.5;
     track.layer.borderWidth = 0.5;
-    track.layer.borderColor = [UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.45].CGColor;
+    track.layer.borderColor = [UIColor colorWithRed:0.42 green:0.78 blue:1.00 alpha:0.42].CGColor;
     track.clipsToBounds = YES;
     [splash addSubview:track];
 
     UIView *fill = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 8.0, barH)];
-    fill.backgroundColor = [UIColor colorWithRed:0.88 green:0.73 blue:0.28 alpha:1.0];
+    fill.backgroundColor = [UIColor colorWithRed:0.22 green:0.74 blue:0.98 alpha:1.0];
     fill.layer.cornerRadius = barH * 0.5;
     fill.clipsToBounds = YES;
     [track addSubview:fill];
 
-    // Dòng trạng thái tải vào ứng dụng bên dưới thanh progress
-    UILabel *loadLabel = [[UILabel alloc] initWithFrame:CGRectMake(20.0, barY + 11.0, w - 40.0, 18.0)];
+    UILabel *loadLabel = [[UILabel alloc] initWithFrame:CGRectMake(20.0, barY + 11.0, w - 40.0, 20.0)];
     loadLabel.textAlignment = NSTextAlignmentCenter;
-    loadLabel.font = [UIFont monospacedDigitSystemFontOfSize:11.5 weight:UIFontWeightMedium];
-    loadLabel.textColor = [UIColor colorWithRed:0.82 green:0.78 blue:0.66 alpha:0.90];
-    loadLabel.text = HBStr(@"Đang khởi động HoBang • 15%", @"Starting HoBang • 15%");
+    loadLabel.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightSemibold];
+    loadLabel.textColor = [UIColor colorWithRed:0.72 green:0.86 blue:0.98 alpha:0.95];
+    loadLabel.text = HBStr(@"Xin chào Louhoang288 • Chúc bạn lái xe an toàn", @"Welcome Louhoang288 • Drive Safe");
     [splash addSubview:loadLabel];
 
     if (!prefs.effectiveReduceMotion) {
         if (logoIV) {
             logoIV.alpha = 0.0;
-            logoIV.transform = CGAffineTransformMakeScale(0.94, 0.94);
+            logoIV.transform = CGAffineTransformMakeScale(0.92, 0.92);
         }
         sub.alpha = 0.0;
-        [UIView animateWithDuration:0.55 delay:0.05 usingSpringWithDamping:0.88 initialSpringVelocity:0.4 options:UIViewAnimationOptionCurveEaseOut animations:^{
+        [UIView animateWithDuration:0.52 delay:0.05 usingSpringWithDamping:0.86 initialSpringVelocity:0.4 options:UIViewAnimationOptionCurveEaseOut animations:^{
             if (logoIV) {
                 logoIV.alpha = 1.0;
                 logoIV.transform = CGAffineTransformIdentity;
@@ -540,15 +538,14 @@ static const CGFloat kHBPaneSpacing = 9.0;
             sub.alpha = 1.0;
         } completion:nil];
 
-        // Vệt sáng vàng kim chạy dọc thanh tải (chạy 100% trên GPU)
         CAGradientLayer *shimmer = [CAGradientLayer layer];
         shimmer.frame = CGRectMake(0, 0, barW, barH);
         shimmer.startPoint = CGPointMake(0.0, 0.5);
         shimmer.endPoint = CGPointMake(1.0, 0.5);
         shimmer.colors = @[
-            (id)[UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.15].CGColor,
-            (id)[UIColor colorWithRed:1.00 green:0.96 blue:0.80 alpha:1.00].CGColor,
-            (id)[UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.15].CGColor
+            (id)[UIColor colorWithRed:0.15 green:0.65 blue:1.00 alpha:0.25].CGColor,
+            (id)[UIColor colorWithRed:0.75 green:0.95 blue:1.00 alpha:1.00].CGColor,
+            (id)[UIColor colorWithRed:0.58 green:0.35 blue:0.98 alpha:0.30].CGColor
         ];
         shimmer.locations = @[@(-0.4), @(-0.2), @(0.0)];
         [fill.layer addSublayer:shimmer];
@@ -556,16 +553,15 @@ static const CGFloat kHBPaneSpacing = 9.0;
         CABasicAnimation *anim = [CABasicAnimation animationWithKeyPath:@"locations"];
         anim.fromValue = @[@(-0.4), @(-0.2), @(0.0)];
         anim.toValue = @[@(1.0), @(1.2), @(1.4)];
-        anim.duration = 1.35;
+        anim.duration = 1.25;
         anim.repeatCount = HUGE_VALF;
         anim.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
-        [shimmer addAnimation:anim forKey:@"hbGoldShimmer"];
+        [shimmer addAnimation:anim forKey:@"hbCyanShimmer"];
     }
 
     self.splashOverlay = splash;
     [self.view addSubview:splash];
 
-    // Giai đoạn tải mượt 0% -> 32% -> 58% -> 82% -> 96% -> 100% trong đúng 6.0 giây bắt buộc
     __weak typeof(self) weakSelf = self;
     __weak UIView *weakSplash = splash;
     __weak UIView *weakFill = fill;
@@ -585,21 +581,15 @@ static const CGFloat kHBPaneSpacing = 9.0;
         }
     };
 
-    animateProgressTo(0.32, 1.2, HBStr(@"Đang khởi động HoBang • 32%", @"Starting HoBang • 32%"));
+    animateProgressTo(0.35, 0.9, HBStr(@"Xin chào Louhoang288 • Chúc bạn lái xe an toàn", @"Welcome Louhoang288 • Drive Safe"));
 
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        animateProgressTo(0.58, 1.4, HBStr(@"Đang kết nối hệ thống CarPlay • 58%", @"Connecting CarPlay • 58%"));
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        animateProgressTo(0.72, 1.1, HBStr(@"Đang kết nối Lux A2.0 • 3 ô & PiP sẵn sàng...", @"Connecting Lux A2.0 • 3-Pane & PiP ready..."));
     });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        animateProgressTo(0.82, 1.4, HBStr(@"Đang tối ưu giao diện chia màn hình • 82%", @"Optimizing split-screen • 82%"));
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        animateProgressTo(1.00, 0.7, HBStr(@"Sẵn sàng đồng hành cùng Louhoang288 ✓", @"Ready for Louhoang288 ✓"));
     });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(4.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        animateProgressTo(0.96, 0.9, HBStr(@"Đang tải ứng dụng của bạn • 96%", @"Loading your apps • 96%"));
-    });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        animateProgressTo(1.00, 0.55, HBStr(@"Sẵn sàng • 100%", @"Ready • 100%"));
-    });
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(6.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (weakSelf && weakSplash && weakSelf.splashOverlay == weakSplash) {
             [weakSelf dismissSplash];
         }
@@ -2691,16 +2681,16 @@ static const CGFloat kHBPaneSpacing = 9.0;
         y += ((shown + cols - 1) / cols) * 48 + 6;
     }
 
-    // 2. Chỉ giữ 6 kiểu chia tinh gọn chuẩn Lux A2.0 (bỏ 2x2, 3 cột, 2 phụ 1 chính rườm rà)
+    // 2. Chỉ giữ đúng 5 kiểu chia ưu tiên 3 ô & PiP — xóa hoàn toàn các ô/kiểu lặt vặt
     NSArray<NSDictionary *> *sections = @[
         @{
-            @"title": HBStr(@"CHUẨN VINFAST LUX A2.0 (KHUYÊN DÙNG)", @"VINFAST LUX A2.0 CURATED"),
-            @"modes": @[@(HBLayoutModeTripleTopMain), @(HBLayoutModeTripleLeftMain), @(HBLayoutModeSplitTopBottom), @(HBLayoutModePictureInPicture)],
+            @"title": HBStr(@"ƯU TIÊN — 3 Ô & HÌNH TRONG HÌNH", @"PRIORITY — 3 PANES & PIP"),
+            @"modes": @[@(HBLayoutModeTripleTopMain), @(HBLayoutModeTripleLeftMain), @(HBLayoutModePictureInPicture), @(HBLayoutModeSplitTopBottom)],
             @"featured": @YES
         },
         @{
-            @"title": HBStr(@"KIỂU CƠ BẢN", @"BASIC LAYOUTS"),
-            @"modes": @[@(HBLayoutModeSingleFull), @(HBLayoutModeSplitHorizontal)],
+            @"title": HBStr(@"1 Ô ĐƠN GIẢN", @"SINGLE PANE"),
+            @"modes": @[@(HBLayoutModeSingleFull)],
             @"featured": @NO
         }
     ];

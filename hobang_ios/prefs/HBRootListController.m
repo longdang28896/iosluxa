@@ -123,64 +123,30 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         kEnMap = @{
-            @"HoBang CarPlay v1.6": @"HoBang CarPlay v1.6",
-            @"Buồng lái chia màn hình siêu nhẹ cho CarPlay trên màn hình zin ô tô. Tối ưu chạy mượt ngay cả trên iPhone 6s / SE / 7 / 8 (2GB RAM).": @"Ultra-light CarPlay split-screen cockpit. Smooth even on 2GB RAM iPhones.",
-            @"Bật HoBang trên CarPlay": @"Enable HoBang on CarPlay",
+            @"LuxACarPlay • Louhoang288": @"LuxACarPlay • Louhoang288",
+            @"Bản cá nhân hóa cho VinFast Lux A2.0 (Tác giả: Louhoang288). Ưu tiên 3 ô & Hình trong Hình (PiP), giao diện sạch sẽ không icon thừa.": @"Personalized for VinFast Lux A2.0 by Louhoang288. Prioritizes 3-pane & PiP with clean minimal UI.",
+            @"Bật LuxACarPlay trên xe": @"Enable LuxACarPlay",
             @"Tự mở khi cắm cáp / CarPlay không dây": @"Auto-launch when CarPlay connects",
             @"Vuốt từ phải sang trái để mở tất cả ứng dụng": @"Swipe right-to-left to open All Apps drawer",
             @"Ngôn ngữ / Language": @"Language / Ngôn ngữ",
-            @"Ảnh nền phía sau (Cá nhân hóa)": @"Background Wallpaper",
-            @"Chọn bất kỳ ảnh nào từ Thư viện ảnh iPhone làm nền phía sau giao diện chia màn hình trên xe. Tự động nén tối ưu cho máy RAM yếu.": @"Pick any photo from iPhone Photos as background behind split-screen panes.",
-            @"Bật ảnh nền cá nhân phía sau": @"Enable custom wallpaper",
-            @"Chọn ảnh nền từ Thư viện ảnh iPhone": @"Choose wallpaper from Photos",
-            @"Độ làm tối ảnh nền (dễ nhìn chữ)": @"Wallpaper dim level",
-            @"Xóa ảnh nền cá nhân (Về nền mặc định)": @"Reset custom wallpaper (Default)",
             @"Ứng dụng iPhone trên CarPlay": @"iPhone Apps on CarPlay",
-            @"Chọn bất kỳ ứng dụng nào đã cài trên iPhone (YouTube, Google Maps, Vietmap, Zalo, TikTok, Spotify...) để mở và chia màn hình trên màn hình zin của xe.": @"Select any iPhone app (YouTube, Google Maps, Zalo, Spotify...) to display on CarPlay.",
+            @"Chọn ứng dụng bạn muốn đưa lên màn hình Lux A2.0 (Vietmap, Google Maps, YouTube, Zalo, Spotify...).": @"Choose apps to display on Lux A2.0 (Vietmap, Maps, YouTube, Zalo, Spotify...).",
             @"Chọn ứng dụng hiển thị trên CarPlay": @"Select CarPlay apps",
             @"Mở khóa tất cả ứng dụng iPhone": @"Unlock all iPhone apps",
-            @"Chia màn hình & Giao diện": @"Split-Screen & Appearance",
-            @"HoBang tự lưu 4 setup chia màn hình gần nhất. \"Giữ bố cục gốc iPhone\": Bật = giữ bố cục gốc điện thoại rồi co/giãn khít 100% ô chia; Tắt = app tự dàn trang lại thật theo kích thước ô chia, chữ/icon vừa vặn 1:1 không bị giãn méo.": @"Saves 4 recent split setups. \"Keep native iPhone layout\": On = keep native phone layout and stretch 100% to fill pane; Off = true dynamic reflow to pane size (1:1, no distortion).",
-            @"Kiểu chia mặc định": @"Default split layout",
+            @"Bố cục 3 ô, PiP & Giao diện": @"3-Pane, PiP & Appearance",
+            @"Ưu tiên dạng 3 ô (1 Chính + 2 Phụ) và Hình trong Hình (PiP).": @"Prioritizes 3-pane (1 Main + 2 Side) and Picture-in-Picture.",
+            @"Kiểu chia ưu tiên": @"Preferred split layout",
             @"Giao diện Sáng / Tối": @"Light / Dark theme",
-            @"Cỡ chữ & nút bấm": @"Text & button size",
-            @"Full toàn màn hình (không khung nhỏ)": @"Full-screen split (edge-to-edge)",
+            @"Độ bo góc thẻ chia màn": @"Card corner radius",
             @"Giữ bố cục gốc iPhone (co giãn khít 100% ô)": @"Keep native iPhone layout (stretch 100% to fill)",
             @"Hiện thanh tiêu đề ô (trong suốt)": @"Show pane title bar (transparent)",
-            @"Khóa bố cục (chống chạm nhầm khi lái)": @"Lock layout while driving",
+            @"Tự mờ tiêu đề ô sau 4 giây (chạm để hiện lại)": @"Auto-fade pane headers after 4s",
+            @"Vị trí thanh Dock": @"Dock position",
+            @"Hiện 3 ứng dụng trên Dock": @"Show 3 apps on Dock",
             @"Thu nhỏ màn hình (tránh nút điều hòa / nút xe)": @"Shrink screen (avoid car AC / OEM buttons)",
             @"Tùy chỉnh kích thước màn hình thu nhỏ": @"Customize shrink screen margins",
-            @"Thanh Dock điều khiển": @"Dock Control Bar",
-            @"Tùy chỉnh vị trí, màu nền trong suốt / đậm và bật tắt từng nút hiển thị trên thanh Dock điều khiển.": @"Customize Dock position, transparency, auto-hide and visible controls.",
-            @"Hiện thanh Dock điều khiển": @"Show Dock control bar",
-            @"Tự ẩn thanh Dock (vuốt ra 5–10s tự ẩn)": @"Auto-hide Dock (swipe to show 5–10s)",
-            @"Thời gian hiện Dock trước khi tự ẩn": @"Auto-hide Dock duration",
-            @"Thanh Dock trong suốt (Tắt = Nền đậm)": @"Transparent Dock (Off = Solid)",
-            @"Vị trí thanh Dock": @"Dock position",
-            @"Hiện Đồng hồ & Pin trên Dock": @"Show Clock & Battery on Dock",
-            @"Hiển thị tốc độ GPS (km/h) trên Dock": @"Show GPS Speed (km/h) on Dock",
-            @"Hiện 3 ứng dụng gần nhất trên Dock": @"Show 3 recent apps on Dock",
-            @"Hiện nút Siri / Giọng nói trên Dock": @"Show Siri / Voice button on Dock",
-            @"Hiện nút Khóa bố cục trên Dock": @"Show Layout Lock button on Dock",
-            @"Hỗ trợ lái xe thông minh": @"Smart Driving Assist",
-            @"Vuốt cạnh trái màn hình để chỉnh độ sáng, vuốt cạnh phải để chỉnh âm lượng mà không cần nhìn màn hình.": @"Swipe left edge for brightness, right edge for volume.",
-            @"Hiện tên bài hát đang phát": @"Show Now Playing bar",
-            @"Vuốt mép trái/phải (Sáng & Âm lượng)": @"Edge gestures (Brightness & Volume)",
-            @"Tự ghim vị trí đỗ xe khi tắt máy": @"Auto-pin parking spot on disconnect",
-            @"Ghim vị trí đỗ xe hiện tại (GPS)": @"Pin current parking location (GPS)",
-            @"Tìm xe đã đỗ trên Bản đồ": @"Find parked car on Maps",
-            @"Hiệu năng & Chống giật máy yếu": @"Performance & Low-RAM Optimization",
-            @"Chế độ Tiết kiệm RAM tự động bật trên máy ≤ 2GB RAM, tắt hiệu ứng nặng và bảo vệ máy không bị văng Safe Mode.": @"Automatically optimizes memory on ≤ 2GB RAM devices to prevent Safe Mode.",
-            @"Chế độ Tiết kiệm RAM (LITE)": @"Low-RAM Mode (LITE)",
-            @"Số ô chạy đồng thời tối đa": @"Max simultaneous panes",
-            @"Giảm hiệu ứng chuyển động (Siêu nhẹ)": @"Reduce motion effects",
-            @"Ngủ sâu khi rút cáp (Tiết kiệm pin)": @"Deep sleep when disconnected",
-            @"Watchdog chống tràn RAM / Safe Mode": @"RAM & Anti-freeze Watchdog",
-            @"Sao lưu & Áp dụng nhanh": @"Backup & Quick Actions",
-            @"Hầu hết cài đặt có hiệu lực ngay lập tức. Chỉ cần Respring sau khi lần đầu cài đặt hoặc thay đổi danh sách mở khóa app CarPlay.": @"Most settings apply immediately. Respring only after changing CarPlay app unlocks.",
-            @"Bật / Ẩn HoBang trên CarPlay ngay": @"Show / Hide HoBang on CarPlay now",
-            @"Sao lưu cấu hình (Copy JSON)": @"Export config (Copy JSON)",
-            @"Khôi phục cấu hình từ JSON": @"Restore config from JSON",
+            @"Thao tác nhanh": @"Quick Actions",
+            @"Bật / Ẩn LuxACarPlay ngay": @"Show / Hide LuxACarPlay now",
             @"Respring (Khởi động lại SpringBoard)": @"Respring (Restart SpringBoard)"
         };
     });
@@ -252,30 +218,30 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    self.title = @"HoBang";
+    self.title = @"LuxACarPlay";
 
-    // Biểu tượng Logo / Giới thiệu ở góc phải thanh điều hướng
-    NSData *navIconData = [NSData dataWithBytesNoCopy:(void *)kHBIconPNGBytes length:kHBIconPNGSize freeWhenDone:NO];
+    // Biểu tượng Logo Cài đặt riêng của Louhoang288 ở góc phải
+    NSData *navIconData = [NSData dataWithBytesNoCopy:(void *)kHBSettingsIconPNGBytes length:kHBSettingsIconPNGSize freeWhenDone:NO];
     UIImage *navImg = [[UIImage imageWithData:navIconData] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
     UIButton *cornerAboutBtn = [UIButton buttonWithType:UIButtonTypeCustom];
     cornerAboutBtn.frame = CGRectMake(0, 0, 32, 32);
     if (navImg) {
         [cornerAboutBtn setImage:navImg forState:UIControlStateNormal];
         cornerAboutBtn.imageView.contentMode = UIViewContentModeScaleAspectFit;
-        cornerAboutBtn.imageEdgeInsets = UIEdgeInsetsMake(3, 3, 3, 3);
+        cornerAboutBtn.imageEdgeInsets = UIEdgeInsetsMake(1, 1, 1, 1);
     } else {
         [cornerAboutBtn setTitle:@"ⓘ" forState:UIControlStateNormal];
     }
-    cornerAboutBtn.backgroundColor = [UIColor colorWithRed:0.06 green:0.08 blue:0.14 alpha:0.92];
-    cornerAboutBtn.layer.cornerRadius = 16.0;
-    cornerAboutBtn.layer.borderWidth = 1.0;
-    cornerAboutBtn.layer.borderColor = [UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.75].CGColor;
+    cornerAboutBtn.backgroundColor = [UIColor colorWithRed:0.04 green:0.07 blue:0.15 alpha:0.92];
+    cornerAboutBtn.layer.cornerRadius = 9.0;
+    cornerAboutBtn.layer.borderWidth = 0.8;
+    cornerAboutBtn.layer.borderColor = [UIColor colorWithRed:0.35 green:0.78 blue:1.00 alpha:0.70].CGColor;
+    cornerAboutBtn.clipsToBounds = YES;
     [cornerAboutBtn addTarget:self action:@selector(showAboutIntroModal) forControlEvents:UIControlEventTouchUpInside];
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithCustomView:cornerAboutBtn];
 
-    // Header banner dạng card bo góc cân đối chuẩn iOS 16 InsetGrouped
+    // Header banner cá nhân hóa của Louhoang288
     NSUInteger ramMB = (NSUInteger)([NSProcessInfo processInfo].physicalMemory / (1024ULL * 1024ULL));
-    BOOL isLowRAM = (ramMB <= 2300);
 
     UIView *header = [[UIView alloc] initWithFrame:CGRectMake(0, 0, self.view.bounds.size.width, 112)];
     header.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -283,23 +249,23 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
     UIView *card = [[UIView alloc] init];
     card.translatesAutoresizingMaskIntoConstraints = NO;
-    card.backgroundColor = [UIColor colorWithRed:0.05 green:0.07 blue:0.12 alpha:1.0];
+    card.backgroundColor = [UIColor colorWithRed:0.04 green:0.07 blue:0.15 alpha:1.0];
     card.layer.cornerRadius = 16.0;
     card.layer.borderWidth = 1.0;
-    card.layer.borderColor = [UIColor colorWithRed:0.83 green:0.69 blue:0.22 alpha:0.35].CGColor;
+    card.layer.borderColor = [UIColor colorWithRed:0.32 green:0.74 blue:1.00 alpha:0.45].CGColor;
     card.clipsToBounds = YES;
     [header addSubview:card];
 
     UIView *iconTile = [[UIView alloc] init];
     iconTile.translatesAutoresizingMaskIntoConstraints = NO;
-    iconTile.backgroundColor = [UIColor colorWithRed:0.04 green:0.05 blue:0.09 alpha:1.0];
-    iconTile.layer.cornerRadius = 14.0;
-    iconTile.layer.borderWidth = 1.25;
-    iconTile.layer.borderColor = [UIColor colorWithRed:0.86 green:0.72 blue:0.26 alpha:0.75].CGColor;
+    iconTile.backgroundColor = [UIColor colorWithRed:0.03 green:0.05 blue:0.11 alpha:1.0];
+    iconTile.layer.cornerRadius = 15.0;
+    iconTile.layer.borderWidth = 1.0;
+    iconTile.layer.borderColor = [UIColor colorWithRed:0.40 green:0.78 blue:1.00 alpha:0.65].CGColor;
     iconTile.clipsToBounds = YES;
     [card addSubview:iconTile];
 
-    NSData *iconData = [NSData dataWithBytesNoCopy:(void *)kHBIconPNGBytes length:kHBIconPNGSize freeWhenDone:NO];
+    NSData *iconData = [NSData dataWithBytesNoCopy:(void *)kHBSettingsIconPNGBytes length:kHBSettingsIconPNGSize freeWhenDone:NO];
     UIImageView *iconView = [[UIImageView alloc] initWithImage:[UIImage imageWithData:iconData]];
     iconView.translatesAutoresizingMaskIntoConstraints = NO;
     iconView.contentMode = UIViewContentModeScaleAspectFit;
@@ -307,20 +273,20 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
     UILabel *titleLbl = [[UILabel alloc] init];
     titleLbl.translatesAutoresizingMaskIntoConstraints = NO;
-    titleLbl.text = @"HoBang";
+    titleLbl.text = @"LuxACarPlay";
     titleLbl.textColor = [UIColor whiteColor];
-    titleLbl.font = [UIFont systemFontOfSize:24 weight:UIFontWeightHeavy];
+    titleLbl.font = [UIFont systemFontOfSize:22 weight:UIFontWeightHeavy];
     [card addSubview:titleLbl];
 
     UIButton *aboutPill = [UIButton buttonWithType:UIButtonTypeSystem];
     aboutPill.translatesAutoresizingMaskIntoConstraints = NO;
-    [aboutPill setTitle:[self locVi:@"ⓘ Giới thiệu" en:@"ⓘ About"] forState:UIControlStateNormal];
-    [aboutPill setTitleColor:[UIColor colorWithRed:0.96 green:0.87 blue:0.55 alpha:1.0] forState:UIControlStateNormal];
+    [aboutPill setTitle:[self locVi:@"ⓘ Louhoang288" en:@"ⓘ Louhoang288"] forState:UIControlStateNormal];
+    [aboutPill setTitleColor:[UIColor colorWithRed:0.68 green:0.90 blue:1.00 alpha:1.0] forState:UIControlStateNormal];
     aboutPill.titleLabel.font = [UIFont systemFontOfSize:11.5 weight:UIFontWeightBold];
-    aboutPill.backgroundColor = [UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.16];
+    aboutPill.backgroundColor = [UIColor colorWithRed:0.22 green:0.62 blue:1.00 alpha:0.20];
     aboutPill.layer.cornerRadius = 11.0;
     aboutPill.layer.borderWidth = 0.8;
-    aboutPill.layer.borderColor = [UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.55].CGColor;
+    aboutPill.layer.borderColor = [UIColor colorWithRed:0.35 green:0.78 blue:1.00 alpha:0.55].CGColor;
     aboutPill.contentEdgeInsets = UIEdgeInsetsMake(3, 8, 3, 8);
     [aboutPill addTarget:self action:@selector(showAboutIntroModal) forControlEvents:UIControlEventTouchUpInside];
     [card addSubview:aboutPill];
@@ -328,12 +294,9 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
     UILabel *subLbl = [[UILabel alloc] init];
     subLbl.translatesAutoresizingMaskIntoConstraints = NO;
-    subLbl.text = [NSString stringWithFormat:@"CarPlay Split-Screen • RAM %lu MB%@",
-                   (unsigned long)ramMB,
-                   isLowRAM ? [self locVi:@" (Tối ưu Lux A2.0)" en:@" (Lux A2.0 Tuned)"] : [self locVi:@" (Hiệu năng tối đa)" en:@" (Full Performance)"]];
-    subLbl.textColor = isLowRAM ? [UIColor colorWithRed:0.96 green:0.62 blue:0.04 alpha:1.0]
-                                : [UIColor colorWithRed:0.90 green:0.78 blue:0.42 alpha:1.0];
-    subLbl.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightSemibold];
+    subLbl.text = [NSString stringWithFormat:@"by Louhoang288 • VinFast Lux A2.0 • %lu MB", (unsigned long)ramMB];
+    subLbl.textColor = [UIColor colorWithRed:0.55 green:0.82 blue:1.00 alpha:1.0];
+    subLbl.font = [UIFont systemFontOfSize:12.0 weight:UIFontWeightSemibold];
     subLbl.adjustsFontSizeToFitWidth = YES;
     subLbl.minimumScaleFactor = 0.75;
     [card addSubview:subLbl];
@@ -427,35 +390,35 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
     }
     [self savePrefsDictionary:dict];
     if ([key isEqualToString:kHBPrefLanguage]) {
-        [self.headerAboutBtn setTitle:[self locVi:@"ⓘ Giới thiệu" en:@"ⓘ About"] forState:UIControlStateNormal];
+        [self.headerAboutBtn setTitle:@"ⓘ Louhoang288" forState:UIControlStateNormal];
         [self reloadSpecifiers];
     }
 }
 
-#pragma mark - Author & Features Intro Modal
+#pragma mark - Personal Louhoang288 Info Modal
 
 - (void)showAboutIntroModal {
     BOOL en = [self isEnglishMode];
-    NSString *title = en ? @"About HoBang" : @"Giới thiệu HoBang";
+    NSString *title = en ? @"LuxACarPlay • Louhoang288" : @"Thông tin LuxACarPlay";
     NSString *body = en
-        ? @"Author: Hồ Lâm Bằng\n\n"
-          @"Key Features of HoBang:\n"
-          @"• Split-screen CarPlay & Android Auto (10 flexible layouts including PiP 4 corners, 3 columns, 2+1 splits).\n"
-          @"• Resize every pane freely (supports resizing all 3 panes) & double-tap divider to swap.\n"
-          @"• Full-screen edge-to-edge split mode & transparent pane title bars.\n"
-          @"• Auto-hide Dock (swipe out for 5–10s then auto-hide) + 3 recent apps + clock/battery.\n"
-          @"• Real-time GPS speed (km/h) & Auto Parking Pin (find parked car).\n"
-          @"• Edge swipe brightness/volume gestures, Now Playing bar, custom wallpaper & Low-RAM LITE mode.\n"
-          @"• Vietnamese & English language support."
-        : @"Tác giả phần mềm: Hồ Lâm Bằng\n\n"
-          @"Tất cả tính năng nổi bật của HoBang:\n"
-          @"• Chia màn hình CarPlay & Android Auto với 10 kiểu chia linh hoạt (gồm PiP 4 góc, 3 cột ngang, 2+1 trên/dưới/trái/phải).\n"
-          @"• Kéo chỉnh kích thước từng ô (hỗ trợ chỉnh cả 3 ô khi chia 3 màn hình) & chạm đúp vách ngăn để đảo vị trí.\n"
-          @"• Tùy chỉnh Full toàn màn hình (không khung nhỏ) & thanh tiêu đề ô trong suốt.\n"
-          @"• Tự ẩn thanh Dock (vuốt ra khoảng 5–10 giây rồi tự trượt vào) + 3 app gần nhất + đồng hồ/pin.\n"
-          @"• Hiển thị tốc độ GPS thực tế (km/h) & tự ghim vị trí đỗ xe (tìm xe trên Bản đồ).\n"
-          @"• Vuốt mép trái/phải chỉnh sáng & âm lượng, hiện bài đang phát, ảnh nền cá nhân, chế độ LITE tối ưu máy RAM yếu.\n"
-          @"• Hỗ trợ song ngữ Tiếng Việt & English.";
+        ? @"Author: Louhoang288\n"
+          @"Car Target: VinFast Lux A2.0 (10.4\" Portrait 768×786)\n"
+          @"Repository: github.com/longdang28896/iosluxa\n\n"
+          @"Personalized Features:\n"
+          @"• Prioritizes 3-Pane Split Layouts (1 Main Top + 2 Bottom, 1 Main Left + 2 Right) and Picture-in-Picture (PiP).\n"
+          @"• Freely drag split dividers & corner-snap PiP with S/M/L presets.\n"
+          @"• Frosted Media Glass Widget & VinFast Midnight Cobalt backdrop.\n"
+          @"• Minimalist CarPlay Dock with glowing active app dots & auto-fade clean pane headers.\n\n"
+          @"Personalized Edition for Louhoang288 — Drive Safe!"
+        : @"Tác giả: Louhoang288\n"
+          @"Dòng xe: VinFast Lux A2.0 (Màn zin 10.4\" Full Dọc 768×786)\n"
+          @"Kho mã nguồn: github.com/longdang28896/iosluxa\n\n"
+          @"Tính năng phiên bản cá nhân hóa:\n"
+          @"• Ưu tiên bố cục 3 ô (1 Chính Trên + 2 Phụ Dưới, 1 Chính Trái + 2 Phụ Phải) và Hình trong Hình (PiP).\n"
+          @"• Kéo thả vách ngăn tự do, kéo góc PiP linh hoạt S / M / L.\n"
+          @"• Thẻ Nhạc Kính Mờ + Nền VinFast Midnight Cobalt đồng bộ dải LED xe.\n"
+          @"• Dock CarPlay tối giản, chấm phát sáng app đang mở & tự mờ tiêu đề giữ mặt app sạch sẽ.\n\n"
+          @"Bản tinh gọn dành riêng cho Louhoang288 — Chúc bạn vạn dặm bình an!";
 
     UIViewController *vc = [[UIViewController alloc] init];
     vc.title = title;
@@ -477,6 +440,27 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
     stack.spacing = 14.0;
     [scroll addSubview:stack];
 
+    NSData *logoData = [NSData dataWithBytesNoCopy:(void *)kHBIconPNGBytes length:kHBIconPNGSize freeWhenDone:NO];
+    UIImage *logoImg = [UIImage imageWithData:logoData];
+    if (logoImg) {
+        UIImageView *iv = [[UIImageView alloc] initWithImage:logoImg];
+        iv.translatesAutoresizingMaskIntoConstraints = NO;
+        iv.contentMode = UIViewContentModeScaleAspectFit;
+        [stack addArrangedSubview:iv];
+        [NSLayoutConstraint activateConstraints:@[
+            [iv.widthAnchor constraintEqualToConstant:92.0],
+            [iv.heightAnchor constraintEqualToConstant:92.0]
+        ]];
+    }
+
+    UILabel *greetingLbl = [[UILabel alloc] init];
+    greetingLbl.translatesAutoresizingMaskIntoConstraints = NO;
+    greetingLbl.text = en ? @"Hello Louhoang288!" : @"Xin chào Louhoang288!";
+    greetingLbl.textAlignment = NSTextAlignmentCenter;
+    greetingLbl.font = [UIFont systemFontOfSize:19.0 weight:UIFontWeightBold];
+    greetingLbl.textColor = [UIColor colorWithRed:0.15 green:0.55 blue:0.98 alpha:1.0];
+    [stack addArrangedSubview:greetingLbl];
+
     UILabel *bodyLbl = [[UILabel alloc] init];
     bodyLbl.translatesAutoresizingMaskIntoConstraints = NO;
     bodyLbl.text = body;
@@ -484,60 +468,6 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
     bodyLbl.font = [UIFont systemFontOfSize:14.5 weight:UIFontWeightRegular];
     bodyLbl.textColor = [UIColor labelColor];
     [stack addArrangedSubview:bodyLbl];
-
-    UILabel *coffeeLbl = [[UILabel alloc] init];
-    coffeeLbl.translatesAutoresizingMaskIntoConstraints = NO;
-    coffeeLbl.text = en
-        ? @"☕ You can buy admin a cup of coffee\n(bạn có thể mời admin 1 cốc cafe)"
-        : @"☕ bạn có thể mời admin 1 cốc cafe";
-    coffeeLbl.numberOfLines = 0;
-    coffeeLbl.textAlignment = NSTextAlignmentCenter;
-    coffeeLbl.font = [UIFont boldSystemFontOfSize:15.0];
-    coffeeLbl.textColor = [UIColor colorWithRed:0.80 green:0.58 blue:0.10 alpha:1.0];
-    [stack addArrangedSubview:coffeeLbl];
-
-    NSString *qrPath = [[NSBundle bundleForClass:self.class] pathForResource:@"HoBangDonateQR" ofType:@"jpg"];
-    UIImage *qrImage = qrPath ? [UIImage imageWithContentsOfFile:qrPath] : nil;
-    if (qrImage) {
-        UIView *qrCard = [[UIView alloc] init];
-        qrCard.translatesAutoresizingMaskIntoConstraints = NO;
-        qrCard.backgroundColor = [UIColor whiteColor];
-        qrCard.layer.cornerRadius = 14.0;
-        qrCard.layer.borderWidth = 1.2;
-        qrCard.layer.borderColor = [UIColor colorWithRed:0.84 green:0.69 blue:0.25 alpha:0.85].CGColor;
-        qrCard.clipsToBounds = YES;
-
-        UIImageView *qrView = [[UIImageView alloc] initWithImage:qrImage];
-        qrView.translatesAutoresizingMaskIntoConstraints = NO;
-        qrView.contentMode = UIViewContentModeScaleAspectFit;
-        [qrCard addSubview:qrView];
-        [stack addArrangedSubview:qrCard];
-
-        CGFloat aspect = (qrImage.size.width > 1.0) ? (qrImage.size.height / qrImage.size.width) : 1.254;
-        NSLayoutConstraint *prefW = [qrCard.widthAnchor constraintEqualToConstant:240.0];
-        prefW.priority = UILayoutPriorityDefaultHigh;
-        [NSLayoutConstraint activateConstraints:@[
-            prefW,
-            [qrCard.widthAnchor constraintLessThanOrEqualToConstant:250.0],
-            [qrCard.widthAnchor constraintLessThanOrEqualToAnchor:stack.widthAnchor],
-            [qrView.leadingAnchor constraintEqualToAnchor:qrCard.leadingAnchor constant:6.0],
-            [qrView.trailingAnchor constraintEqualToAnchor:qrCard.trailingAnchor constant:-6.0],
-            [qrView.topAnchor constraintEqualToAnchor:qrCard.topAnchor constant:6.0],
-            [qrView.bottomAnchor constraintEqualToAnchor:qrCard.bottomAnchor constant:-6.0],
-            [qrView.heightAnchor constraintEqualToAnchor:qrView.widthAnchor multiplier:aspect]
-        ]];
-    }
-
-    UIButton *copyBtn = [UIButton buttonWithType:UIButtonTypeSystem];
-    copyBtn.translatesAutoresizingMaskIntoConstraints = NO;
-    [copyBtn setTitle:(en ? @"Copy Account: 108877106680 (VietinBank)" : @"Sao chép STK: 108877106680 (VietinBank)") forState:UIControlStateNormal];
-    [copyBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    copyBtn.titleLabel.font = [UIFont boldSystemFontOfSize:13.0];
-    copyBtn.backgroundColor = [UIColor colorWithRed:0.15 green:0.39 blue:0.92 alpha:1.0];
-    copyBtn.layer.cornerRadius = 10.0;
-    copyBtn.contentEdgeInsets = UIEdgeInsetsMake(9.0, 16.0, 9.0, 16.0);
-    [copyBtn addTarget:self action:@selector(copyDonateAccountNumber:) forControlEvents:UIControlEventTouchUpInside];
-    [stack addArrangedSubview:copyBtn];
 
     [NSLayoutConstraint activateConstraints:@[
         [scroll.leadingAnchor constraintEqualToAnchor:vc.view.safeAreaLayoutGuide.leadingAnchor],
@@ -547,12 +477,12 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
         [stack.leadingAnchor constraintEqualToAnchor:scroll.leadingAnchor constant:18.0],
         [stack.trailingAnchor constraintEqualToAnchor:scroll.trailingAnchor constant:-18.0],
-        [stack.topAnchor constraintEqualToAnchor:scroll.topAnchor constant:18.0],
+        [stack.topAnchor constraintEqualToAnchor:scroll.topAnchor constant:20.0],
         [stack.bottomAnchor constraintEqualToAnchor:scroll.bottomAnchor constant:-24.0],
         [stack.widthAnchor constraintEqualToAnchor:scroll.widthAnchor constant:-36.0],
 
-        [bodyLbl.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
-        [coffeeLbl.widthAnchor constraintEqualToAnchor:stack.widthAnchor]
+        [greetingLbl.widthAnchor constraintEqualToAnchor:stack.widthAnchor],
+        [bodyLbl.widthAnchor constraintEqualToAnchor:stack.widthAnchor]
     ]];
 
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:vc];
@@ -562,13 +492,6 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
 - (void)dismissAboutIntroModal {
     [self dismissViewControllerAnimated:YES completion:nil];
-}
-
-- (void)copyDonateAccountNumber:(UIButton *)sender {
-    [UIPasteboard generalPasteboard].string = @"108877106680";
-    BOOL en = [self isEnglishMode];
-    [sender setTitle:(en ? @"✓ Copied: 108877106680 (HO LAM BANG)" : @"✓ Đã sao chép STK: 108877106680") forState:UIControlStateNormal];
-    sender.backgroundColor = [UIColor colorWithRed:0.09 green:0.64 blue:0.29 alpha:1.0];
 }
 
 #pragma mark - Actions
@@ -662,7 +585,7 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
         NULL,
         YES
     );
-    [self showAlertTitle:@"HoBang" message:[self locVi:@"Đã gửi lệnh Bật / Ẩn giao diện HoBang lên màn hình CarPlay." en:@"Sent Show / Hide command to CarPlay."]];
+    [self showAlertTitle:@"LuxACarPlay" message:[self locVi:@"Đã gửi lệnh Bật / Ẩn giao diện LuxACarPlay lên màn hình CarPlay." en:@"Sent Show / Hide command to CarPlay."]];
 }
 
 - (id)createSettingsLocationManagerWithClass:(Class)clCls {
@@ -858,7 +781,7 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
         weakSelf.waitingForParkingPin = NO;
         [weakSelf stopLocalPinLocationManager];
         [weakSelf showAlertTitle:[weakSelf locVi:@"Chưa lấy được tọa độ GPS" en:@"Could Not Acquire GPS"]
-                         message:[weakSelf locVi:@"Không nhận được tín hiệu GPS. Nếu vừa cập nhật HoBang, hãy bấm Respring rồi thử lại ở nơi thoáng." en:@"No GPS fix received. If you just updated HoBang, please Respring and try again outdoors."]];
+                         message:[weakSelf locVi:@"Không nhận được tín hiệu GPS. Nếu vừa cập nhật LuxACarPlay, hãy bấm Respring rồi thử lại ở nơi thoáng." en:@"No GPS fix received. If you just updated LuxACarPlay, please Respring and try again outdoors."]];
     });
 }
 
@@ -928,7 +851,7 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
 
     if (fabs(lat) < 0.0001 && fabs(lon) < 0.0001) {
         [self showAlertTitle:[self locVi:@"Chưa có vị trí đỗ xe" en:@"No Parking Spot Saved"]
-                     message:[self locVi:@"Hãy bấm 'Ghim vị trí đỗ xe hiện tại' hoặc HoBang sẽ tự lưu khi ngắt CarPlay." en:@"Tap 'Pin current parking location' or HoBang will auto-save on disconnect."]];
+                     message:[self locVi:@"Hãy bấm 'Ghim vị trí đỗ xe hiện tại' hoặc LuxACarPlay sẽ tự lưu khi ngắt CarPlay." en:@"Tap 'Pin current parking location' or LuxACarPlay will auto-save on disconnect."]];
         return;
     }
 
@@ -972,7 +895,7 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
     NSString *json = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     [UIPasteboard generalPasteboard].string = json;
     [self showAlertTitle:[self locVi:@"Đã sao chép JSON" en:@"Copied JSON"]
-                 message:[self locVi:@"Toàn bộ cấu hình HoBang đã được copy vào bộ nhớ tạm." en:@"All HoBang settings copied to clipboard."]];
+                 message:[self locVi:@"Toàn bộ cấu hình LuxACarPlay đã được copy vào bộ nhớ tạm." en:@"All LuxACarPlay settings copied to clipboard."]];
 }
 
 - (void)importConfigJSON {
@@ -996,7 +919,7 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
         BOOL ok = [self savePrefsDictionary:(NSDictionary *)parsed];
         [self reloadSpecifiers];
         if (ok) {
-            [self showAlertTitle:[self locVi:@"Khôi phục thành công" en:@"Restored"] message:[self locVi:@"Cấu hình HoBang đã được áp dụng." en:@"HoBang configuration applied."]];
+            [self showAlertTitle:[self locVi:@"Khôi phục thành công" en:@"Restored"] message:[self locVi:@"Cấu hình LuxACarPlay đã được áp dụng." en:@"LuxACarPlay configuration applied."]];
         } else {
             [self showAlertTitle:[self locVi:@"Lỗi khôi phục" en:@"Restore Error"] message:[self locVi:@"Không thể ghi cấu hình JSON vào bộ nhớ Preferences." en:@"Could not write JSON settings to Preferences."]];
         }

@@ -484,7 +484,7 @@ static const CGFloat kHBHeaderHeight = 24.0;
 
 - (void)setLocked:(BOOL)locked {
     _locked = locked;
-    _scaleButton.hidden = locked;
+    _scaleButton.hidden = YES;
     _pickAppButton.hidden = locked;
     _closeButton.hidden = locked || (_currentBundleID.length == 0);
     [self updateFloatingCloseVisibility];
@@ -674,22 +674,16 @@ static const CGFloat kHBHeaderHeight = 24.0;
         CGFloat hw = _headerView.bounds.size.width;
 
         BOOL compactW = (hw < 210.0);
-        BOOL ultraCompactW = (hw < 155.0);
         CGFloat btnSize = compactW ? 18.0 : 20.0;
         CGFloat btnGap = compactW ? 2.5 : 3.5;
         CGFloat pillPadX = 3.0;
         CGFloat pillPadY = 2.0;
 
         CGFloat ctrlInnerX = pillPadX;
-        if (!_scaleButton.hidden && !ultraCompactW) {
-            CGFloat scW = compactW ? 30.0 : 34.0;
-            _scaleButton.frame = CGRectMake(ctrlInnerX, pillPadY, scW, btnSize);
-            _scaleButton.alpha = 1.0;
-            ctrlInnerX += scW + btnGap;
-        } else {
-            _scaleButton.frame = CGRectZero;
-            _scaleButton.alpha = 0.0;
-        }
+        // Hide cluttered 100% scale text pill cleanly; keep essential Pick / Expand / Close buttons only
+        _scaleButton.frame = CGRectZero;
+        _scaleButton.alpha = 0.0;
+        _scaleButton.hidden = YES;
         if (!_pickAppButton.hidden) {
             _pickAppButton.frame = CGRectMake(ctrlInnerX, pillPadY, btnSize, btnSize);
             _pickAppButton.layer.cornerRadius = btnSize * 0.5;

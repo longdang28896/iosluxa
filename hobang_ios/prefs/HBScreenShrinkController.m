@@ -145,7 +145,7 @@
 
     UILabel *hbTag = [[UILabel alloc] init];
     hbTag.translatesAutoresizingMaskIntoConstraints = NO;
-    hbTag.text = @"HoBang";
+    hbTag.text = @"LuxACarPlay";
     hbTag.font = [UIFont boldSystemFontOfSize:13.0];
     hbTag.textColor = [UIColor whiteColor];
     [activeBox addSubview:hbTag];
