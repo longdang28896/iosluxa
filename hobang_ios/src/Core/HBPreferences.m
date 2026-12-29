@@ -150,16 +150,19 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
     _enabled = [[self val:kHBPrefEnabled inDict:dict def:@YES] boolValue];
     _autoLaunchOnCarPlay = [[self val:kHBPrefAutoLaunch inDict:dict def:@YES] boolValue];
 
-    NSInteger rawLayout = [[self val:kHBPrefLayoutMode inDict:dict def:@(HBLayoutModeSplitTopBottom)] integerValue];
-    if (rawLayout < 0 || rawLayout > HBLayoutModeTripleBottomMain) rawLayout = HBLayoutModeSplitTopBottom;
+    NSInteger rawLayout = [[self val:kHBPrefLayoutMode inDict:dict def:@(HBLayoutModeTripleTopMain)] integerValue];
+    if (rawLayout < 0 || rawLayout > HBLayoutModeTripleBottomMain) rawLayout = HBLayoutModeTripleTopMain;
     _layoutMode = (HBLayoutMode)rawLayout;
 
     _primarySplitRatio = MIN(0.80, MAX(0.20, [[self val:kHBPrefPrimaryRatio inDict:dict def:@(0.54)] doubleValue]));
     _secondarySplitRatio = MIN(0.80, MAX(0.20, [[self val:kHBPrefSecondaryRatio inDict:dict def:@(0.50)] doubleValue]));
     _lowRAMSetting = (HBLowRAMSetting)[[self val:kHBPrefLowRAMMode inDict:dict def:@(HBLowRAMAuto)] integerValue];
 
-    NSInteger defMax = (_deviceRAMMB <= 2300) ? 2 : 4;
-    _maxActivePanes = MIN(4, MAX(1, [[self val:kHBPrefMaxActivePanes inDict:dict def:@(defMax)] integerValue]));
+    _maxActivePanes = MIN(4, MAX(1, [[self val:kHBPrefMaxActivePanes inDict:dict def:@(3)] integerValue]));
+    NSInteger neededForSavedLayout = [HBLayoutEngine paneCountForLayout:_layoutMode];
+    if (_maxActivePanes < neededForSavedLayout && neededForSavedLayout <= 4) {
+        _maxActivePanes = neededForSavedLayout;
+    }
     _showPaneHeaders = [[self val:kHBPrefShowPaneHeaders inDict:dict def:@YES] boolValue];
     _dockPosition = (HBDockPosition)[[self val:kHBPrefDockPosition inDict:dict def:@(HBDockPositionBottom)] integerValue];
     _allowAllAppsOnCarPlay = [[self val:kHBPrefAllowAllCarPlay inDict:dict def:@NO] boolValue];
@@ -389,9 +392,9 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
 }
 
 - (BOOL)isLowRAMOptimizationActive {
-    if (_lowRAMSetting == HBLowRAMForceOn) return YES;
-    if (_lowRAMSetting == HBLowRAMOff) return NO;
-    return (_deviceRAMMB <= 2300);
+    // Only strip visual Cobalt/blur/shadows when explicitly forced to LITE mode;
+    // watchdog & background suspension stay active independently on 2GB RAM devices.
+    return (_lowRAMSetting == HBLowRAMForceOn);
 }
 
 - (BOOL)effectiveReduceMotion {
@@ -399,7 +402,7 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
 }
 
 - (NSInteger)effectiveMaxActivePanes {
-    return self.isLowRAMOptimizationActive ? MIN(_maxActivePanes, 2) : _maxActivePanes;
+    return MIN(4, MAX(1, _maxActivePanes));
 }
 
 - (BOOL)isLightThemeActiveNow {

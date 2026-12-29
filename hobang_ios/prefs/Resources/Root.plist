@@ -185,7 +185,7 @@
 			<key>cell</key>
 			<string>PSLinkListCell</string>
 			<key>default</key>
-			<integer>2</integer>
+			<integer>4</integer>
 			<key>defaults</key>
 			<string>com.hobang.carplay.prefs</string>
 			<key>detail</key>
@@ -641,7 +641,7 @@
 			<key>cell</key>
 			<string>PSLinkListCell</string>
 			<key>default</key>
-			<integer>2</integer>
+			<integer>3</integer>
 			<key>defaults</key>
 			<string>com.hobang.carplay.prefs</string>
 			<key>detail</key>
@@ -653,8 +653,8 @@
 			<key>validTitles</key>
 			<array>
 				<string>1 ô</string>
-				<string>2 ô (Khuyên dùng máy 2GB RAM)</string>
-				<string>3 ô</string>
+				<string>2 ô</string>
+				<string>3 ô (Chuẩn 1 Chính + 2 Phụ)</string>
 				<string>4 ô (Máy 3GB+ RAM)</string>
 			</array>
 			<key>validValues</key>

@@ -1190,7 +1190,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     HBLayoutMode activeMode = prefs.layoutMode;
     NSInteger maxPanes = prefs.effectiveMaxActivePanes;
     if ([HBLayoutEngine paneCountForLayout:activeMode] > maxPanes) {
-        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitHorizontal;
+        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitTopBottom;
     }
 
     CGFloat bottomReserve = (!self.nowPlayingPill.hidden && prefs.showNowPlayingBar && !fullScreen) ? 30.0 : 0.0;
@@ -1447,7 +1447,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     HBLayoutMode activeMode = prefs.layoutMode;
     NSInteger maxPanes = prefs.effectiveMaxActivePanes;
     if ([HBLayoutEngine paneCountForLayout:activeMode] > maxPanes) {
-        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitHorizontal;
+        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitTopBottom;
     }
 
     NSInteger visibleCount = [HBLayoutEngine paneCountForLayout:activeMode];
@@ -1561,9 +1561,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
 - (void)applyLayoutMode:(HBLayoutMode)mode resetRatio:(BOOL)resetRatio {
     HBPreferences *prefs = [HBPreferences sharedInstance];
-    NSInteger maxPanes = prefs.effectiveMaxActivePanes;
-    if ([HBLayoutEngine paneCountForLayout:mode] > maxPanes) {
-        mode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitHorizontal;
+    NSInteger neededPanes = [HBLayoutEngine paneCountForLayout:mode];
+    if (prefs.maxActivePanes < neededPanes) {
+        prefs.maxActivePanes = MIN(4, neededPanes);
     }
     prefs.layoutMode = mode;
     if (resetRatio) prefs.primarySplitRatio = [HBLayoutEngine defaultPrimaryRatioForLayout:mode];
@@ -1891,7 +1891,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     HBLayoutMode activeMode = prefs.layoutMode;
     NSInteger maxPanes = prefs.effectiveMaxActivePanes;
     if ([HBLayoutEngine paneCountForLayout:activeMode] > maxPanes) {
-        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitHorizontal;
+        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitTopBottom;
     }
     NSInteger visibleCount = [HBLayoutEngine paneCountForLayout:activeMode];
     NSInteger defaultPane = 0;
@@ -2691,16 +2691,16 @@ static const CGFloat kHBPaneSpacing = 9.0;
         y += ((shown + cols - 1) / cols) * 48 + 6;
     }
 
-    // 2. Bố cục chuẩn VinFast Lux A2.0 (nổi bật hàng đầu) + các bố cục mở rộng (giữ đủ 10 kiểu)
+    // 2. Chỉ giữ 6 kiểu chia tinh gọn chuẩn Lux A2.0 (bỏ 2x2, 3 cột, 2 phụ 1 chính rườm rà)
     NSArray<NSDictionary *> *sections = @[
         @{
-            @"title": HBStr(@"CHUẨN VINFAST LUX A2.0 FULL DỌC (KHUYÊN DÙNG)", @"VINFAST LUX A2.0 PORTRAIT CURATED"),
-            @"modes": @[@(HBLayoutModeSplitTopBottom), @(HBLayoutModeTripleTopMain), @(HBLayoutModePictureInPicture), @(HBLayoutModeSingleFull)],
+            @"title": HBStr(@"CHUẨN VINFAST LUX A2.0 (KHUYÊN DÙNG)", @"VINFAST LUX A2.0 CURATED"),
+            @"modes": @[@(HBLayoutModeTripleTopMain), @(HBLayoutModeTripleLeftMain), @(HBLayoutModeSplitTopBottom), @(HBLayoutModePictureInPicture)],
             @"featured": @YES
         },
         @{
-            @"title": HBStr(@"CÁC KIỂU CHIA KHÁC", @"OTHER LAYOUTS"),
-            @"modes": @[@(HBLayoutModeSplitHorizontal), @(HBLayoutModeTripleLeftMain), @(HBLayoutModeQuadGrid), @(HBLayoutModeTripleColumns), @(HBLayoutModeTripleRightMain), @(HBLayoutModeTripleBottomMain)],
+            @"title": HBStr(@"KIỂU CƠ BẢN", @"BASIC LAYOUTS"),
+            @"modes": @[@(HBLayoutModeSingleFull), @(HBLayoutModeSplitHorizontal)],
             @"featured": @NO
         }
     ];
@@ -2708,8 +2708,8 @@ static const CGFloat kHBPaneSpacing = 9.0;
     for (NSDictionary *sec in sections) {
         BOOL featured = [sec[@"featured"] boolValue];
         NSArray<NSNumber *> *modes = sec[@"modes"];
-        CGFloat rowH = featured ? 48.0 : 42.0;
-        CGFloat btnH = featured ? 42.0 : 36.0;
+        CGFloat rowH = featured ? 50.0 : 44.0;
+        CGFloat btnH = featured ? 44.0 : 38.0;
 
         UILabel *hdr = [[UILabel alloc] initWithFrame:CGRectMake(4, y, scroll.bounds.size.width - 8, 16)];
         hdr.text = sec[@"title"];
@@ -2722,7 +2722,6 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
         for (NSInteger idx = 0; idx < (NSInteger)modes.count; idx++) {
             HBLayoutMode mode = (HBLayoutMode)[modes[idx] integerValue];
-            BOOL allowed = ([HBLayoutEngine paneCountForLayout:mode] <= maxPanes);
             BOOL sel = (prefs.layoutMode == mode);
             NSInteger col = idx % cols;
             NSInteger row = idx / cols;
@@ -2738,8 +2737,8 @@ static const CGFloat kHBPaneSpacing = 9.0;
             btn.layer.borderColor = sel
                 ? [UIColor colorWithRed:0.45 green:0.82 blue:1.0 alpha:0.75].CGColor
                 : [UIColor colorWithWhite:1.0 alpha:(featured ? 0.14 : 0.10)].CGColor;
-            btn.alpha = allowed ? 1.0 : 0.35;
-            btn.enabled = allowed;
+            btn.alpha = 1.0;
+            btn.enabled = YES;
             btn.titleLabel.font = [UIFont systemFontOfSize:(featured ? 11.5 : 11.0) weight:(featured ? UIFontWeightBold : UIFontWeightSemibold)];
             btn.titleLabel.adjustsFontSizeToFitWidth = YES;
             btn.contentEdgeInsets = UIEdgeInsetsMake(0, 10, 0, 10);
@@ -2748,7 +2747,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
             [scroll addSubview:btn];
         }
         NSInteger secRows = (modes.count + cols - 1) / cols;
-        y += secRows * rowH + (featured ? 8.0 : 6.0);
+        y += secRows * rowH + (featured ? 10.0 : 6.0);
     }
     scroll.contentSize = CGSizeMake(scroll.bounds.size.width, y + 4);
 
@@ -2785,7 +2784,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     HBLayoutMode activeMode = prefs.layoutMode;
     NSInteger maxPanes = prefs.effectiveMaxActivePanes;
     if ([HBLayoutEngine paneCountForLayout:activeMode] > maxPanes) {
-        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitHorizontal;
+        activeMode = (maxPanes <= 1) ? HBLayoutModeSingleFull : HBLayoutModeSplitTopBottom;
     }
     NSInteger visibleCount = [HBLayoutEngine paneCountForLayout:activeMode];
     // Nếu app đã đang hiển thị sẵn ở 1 ô thì giữ nguyên, không thì mở vào ô trống đầu tiên (hoặc Ô 1)

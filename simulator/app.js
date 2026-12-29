@@ -24,11 +24,11 @@
   // Curated layout modes matching HBTypes.h enum IDs for Lux A2.0 Full Portrait (768x786) & Widescreen
   const LAYOUT_MODES = [
     { id: 4, name: "1 Chính Trên + 2 Phụ Dưới", desc: "Khớp bố cục CarPlay zin Lux A2.0", panes: 3, defaultPrimary: 0.54 },
+    { id: 3, name: "1 Chính Trái + 2 Phụ Phải", desc: "Kiểu 1 chính 2 phụ kinh điển", panes: 3, defaultPrimary: 0.58 },
     { id: 2, name: "Chia Trên / Dưới", desc: "2 ô ngang 2:1 (Maps + YouTube)", panes: 2, defaultPrimary: 0.54 },
     { id: 6, name: "Chính + PiP nổi", desc: "Nền 100% + ô PiP kéo góc", panes: 2, defaultPrimary: 1.0 },
     { id: 0, name: "Toàn màn hình", desc: "1 ô rộng 100%", panes: 1, defaultPrimary: 1.0 },
-    { id: 1, name: "Chia đôi Trái | Phải", desc: "2 cột đứng kéo tự do", panes: 2, defaultPrimary: 0.56 },
-    { id: 3, name: "1 Chính Trái + 2 Phụ Phải", desc: "Trái chính, phải chia đôi", panes: 3, defaultPrimary: 0.58 }
+    { id: 1, name: "Chia đôi Trái | Phải", desc: "2 cột đứng kéo tự do", panes: 2, defaultPrimary: 0.56 }
   ];
 
   function getLayoutModeSpec(id) {

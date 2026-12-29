@@ -330,7 +330,7 @@ static void HBPinParkingDoneDarwinCallback(CFNotificationCenterRef center,
     subLbl.translatesAutoresizingMaskIntoConstraints = NO;
     subLbl.text = [NSString stringWithFormat:@"CarPlay Split-Screen • RAM %lu MB%@",
                    (unsigned long)ramMB,
-                   isLowRAM ? [self locVi:@" (Tự bật LITE)" en:@" (LITE Auto)"] : [self locVi:@" (Hiệu năng tối đa)" en:@" (Full Performance)"]];
+                   isLowRAM ? [self locVi:@" (Tối ưu Lux A2.0)" en:@" (Lux A2.0 Tuned)"] : [self locVi:@" (Hiệu năng tối đa)" en:@" (Full Performance)"]];
     subLbl.textColor = isLowRAM ? [UIColor colorWithRed:0.96 green:0.62 blue:0.04 alpha:1.0]
                                 : [UIColor colorWithRed:0.90 green:0.78 blue:0.42 alpha:1.0];
     subLbl.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightSemibold];
