@@ -13,6 +13,8 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)dockBarDidTapToggleLock:(HBDockBar *)dockBar;
 - (void)dockBarDidTapMinimize:(HBDockBar *)dockBar;
 - (void)dockBar:(HBDockBar *)dockBar didTapRecentAppBundleID:(NSString *)bundleID;
+@optional
+- (void)dockBarDidLongPressLayoutMenu:(HBDockBar *)dockBar;
 @end
 
 @interface HBDockBar : UIView

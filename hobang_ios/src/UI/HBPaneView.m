@@ -22,6 +22,7 @@ static const CGFloat kHBHeaderHeight = 24.0;
 @property (nonatomic, strong) UIView *activeDot;
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UIButton *scaleButton;
+@property (nonatomic, strong) UIButton *swapMainButton;
 @property (nonatomic, strong) UIButton *pickAppButton;
 @property (nonatomic, strong) UIButton *expandButton;
 @property (nonatomic, strong) UIButton *closeButton;
@@ -36,10 +37,13 @@ static const CGFloat kHBHeaderHeight = 24.0;
 @property (nonatomic, strong) CAGradientLayer *mediaBgGradient;
 @property (nonatomic, strong) UIImageView *mediaBackdropArtView;
 @property (nonatomic, strong) UIVisualEffectView *mediaBlurView;
+@property (nonatomic, strong) CAGradientLayer *mediaScrimGradient;
 @property (nonatomic, strong) UIView *mediaArtContainer;
 @property (nonatomic, strong) CAGradientLayer *mediaArtFallbackGradient;
 @property (nonatomic, strong) UIImageView *mediaArtImageView;
 @property (nonatomic, strong) UILabel *mediaBadgeLabel;
+@property (nonatomic, strong) UILabel *mediaClockLabel;
+@property (nonatomic, strong) NSDateFormatter *mediaClockFormatter;
 @property (nonatomic, strong) UILabel *mediaTitleLabel;
 @property (nonatomic, strong) UILabel *mediaArtistLabel;
 @property (nonatomic, strong) UIView *mediaProgressTrack;
@@ -94,12 +98,21 @@ static const CGFloat kHBHeaderHeight = 24.0;
         _mediaBackdropArtView = [[UIImageView alloc] initWithFrame:CGRectZero];
         _mediaBackdropArtView.contentMode = UIViewContentModeScaleAspectFill;
         _mediaBackdropArtView.clipsToBounds = YES;
-        _mediaBackdropArtView.alpha = 0.45;
+        _mediaBackdropArtView.alpha = 0.65;
         [_mediaWidgetView addSubview:_mediaBackdropArtView];
 
         _mediaBlurView = [[UIVisualEffectView alloc] initWithEffect:[UIBlurEffect effectWithStyle:UIBlurEffectStyleDark]];
         _mediaBlurView.userInteractionEnabled = NO;
         [_mediaWidgetView addSubview:_mediaBlurView];
+
+        _mediaScrimGradient = [CAGradientLayer layer];
+        _mediaScrimGradient.startPoint = CGPointMake(0.5, 0.0);
+        _mediaScrimGradient.endPoint = CGPointMake(0.5, 1.0);
+        _mediaScrimGradient.colors = @[
+            (id)[UIColor colorWithRed:0.03 green:0.05 blue:0.12 alpha:0.25].CGColor,
+            (id)[UIColor colorWithRed:0.02 green:0.04 blue:0.10 alpha:0.68].CGColor
+        ];
+        [_mediaWidgetView.layer addSublayer:_mediaScrimGradient];
 
         _mediaArtContainer = [[UIView alloc] initWithFrame:CGRectZero];
         _mediaArtContainer.backgroundColor = [UIColor clearColor];
@@ -112,6 +125,8 @@ static const CGFloat kHBHeaderHeight = 24.0;
         _mediaArtImageView = [[UIImageView alloc] initWithFrame:CGRectZero];
         _mediaArtImageView.contentMode = UIViewContentModeScaleAspectFill;
         _mediaArtImageView.clipsToBounds = YES;
+        _mediaArtImageView.layer.borderWidth = 0.75;
+        _mediaArtImageView.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.16].CGColor;
         HBApplyContinuousCorners(_mediaArtImageView.layer, 14.0);
         _mediaArtFallbackGradient = [CAGradientLayer layer];
         _mediaArtFallbackGradient.startPoint = CGPointMake(0.0, 0.0);
@@ -124,10 +139,19 @@ static const CGFloat kHBHeaderHeight = 24.0;
         [_mediaArtImageView.layer addSublayer:_mediaArtFallbackGradient];
         [_mediaArtContainer addSubview:_mediaArtImageView];
 
+        _mediaClockFormatter = [[NSDateFormatter alloc] init];
+        _mediaClockFormatter.dateFormat = @"HH:mm";
+
         _mediaBadgeLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _mediaBadgeLabel.font = [UIFont systemFontOfSize:9.5 weight:UIFontWeightBold];
-        _mediaBadgeLabel.text = HBStr(@"● ĐANG PHÁT", @"● NOW PLAYING");
+        _mediaBadgeLabel.text = HBStr(@"♫ SẴN SÀNG", @"♫ READY");
         [_mediaWidgetView addSubview:_mediaBadgeLabel];
+
+        _mediaClockLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+        _mediaClockLabel.font = [UIFont monospacedDigitSystemFontOfSize:10.5 weight:UIFontWeightBold];
+        _mediaClockLabel.textAlignment = NSTextAlignmentRight;
+        _mediaClockLabel.text = [_mediaClockFormatter stringFromDate:[NSDate date]];
+        [_mediaWidgetView addSubview:_mediaClockLabel];
 
         _mediaTitleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         _mediaTitleLabel.font = [UIFont systemFontOfSize:15.0 weight:UIFontWeightBold];
@@ -215,9 +239,15 @@ static const CGFloat kHBHeaderHeight = 24.0;
         _scaleButton = [UIButton buttonWithType:UIButtonTypeCustom];
         [_scaleButton setTitle:@"100%" forState:UIControlStateNormal];
         _scaleButton.titleLabel.font = [UIFont boldSystemFontOfSize:9.5];
+        _scaleButton.hidden = YES;
         HBApplyContinuousCorners(_scaleButton.layer, 9.0);
         [_scaleButton addTarget:self action:@selector(onScaleTapped) forControlEvents:UIControlEventTouchUpInside];
         [_controlsPillView addSubview:_scaleButton];
+
+        _swapMainButton = [self makeCircleSymbolButton:@"arrow.up.arrow.down"];
+        _swapMainButton.hidden = YES;
+        [_swapMainButton addTarget:self action:@selector(onSwapMainTapped) forControlEvents:UIControlEventTouchUpInside];
+        [_controlsPillView addSubview:_swapMainButton];
 
         _pickAppButton = [self makeCircleSymbolButton:@"square.grid.2x2"];
         [_pickAppButton addTarget:self action:@selector(onPickAppTapped) forControlEvents:UIControlEventTouchUpInside];
@@ -366,10 +396,12 @@ static const CGFloat kHBHeaderHeight = 24.0;
     _scaleButton.backgroundColor = miniBtnBg;
     [_scaleButton setTitleColor:palette.textPrimary forState:UIControlStateNormal];
 
+    _swapMainButton.backgroundColor = [palette.accent colorWithAlphaComponent:(palette.isLight ? 0.14 : 0.24)];
+    _swapMainButton.tintColor = palette.accent;
     _pickAppButton.backgroundColor = miniBtnBg;
     _pickAppButton.tintColor = palette.textPrimary;
-    _expandButton.backgroundColor = miniBtnBg;
-    _expandButton.tintColor = palette.textPrimary;
+    _expandButton.backgroundColor = _isExpandedFullscreen ? [palette.accent colorWithAlphaComponent:0.28] : miniBtnBg;
+    _expandButton.tintColor = _isExpandedFullscreen ? palette.accent : palette.textPrimary;
     _closeButton.backgroundColor = miniBtnBg;
     _closeButton.tintColor = palette.danger;
 
@@ -389,21 +421,30 @@ static const CGFloat kHBHeaderHeight = 24.0;
             (id)[UIColor colorWithRed:0.83 green:0.89 blue:0.97 alpha:1.0].CGColor
         ];
         _mediaBlurView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleLight];
+        _mediaScrimGradient.colors = @[
+            (id)[UIColor colorWithWhite:1.0 alpha:0.15].CGColor,
+            (id)[UIColor colorWithRed:0.92 green:0.95 blue:1.0 alpha:0.55].CGColor
+        ];
         _mediaControlsPill.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.65];
         _mediaProgressTrack.backgroundColor = [UIColor colorWithRed:0.06 green:0.09 blue:0.16 alpha:0.14];
     } else {
         _mediaBgGradient.colors = @[
-            (id)[UIColor colorWithRed:0.05 green:0.11 blue:0.24 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0.03 green:0.07 blue:0.16 alpha:1.0].CGColor,
-            (id)[UIColor colorWithRed:0.02 green:0.04 blue:0.10 alpha:1.0].CGColor
+            (id)[UIColor colorWithRed:0.04 green:0.09 blue:0.20 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.02 green:0.05 blue:0.13 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.015 green:0.03 blue:0.08 alpha:1.0].CGColor
         ];
         _mediaBlurView.effect = [UIBlurEffect effectWithStyle:UIBlurEffectStyleDark];
-        _mediaControlsPill.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.10];
-        _mediaProgressTrack.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.15];
+        _mediaScrimGradient.colors = @[
+            (id)[UIColor colorWithRed:0.03 green:0.05 blue:0.12 alpha:0.22].CGColor,
+            (id)[UIColor colorWithRed:0.02 green:0.04 blue:0.10 alpha:0.70].CGColor
+        ];
+        _mediaControlsPill.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.11];
+        _mediaProgressTrack.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.16];
     }
     _mediaBlurView.hidden = _lowRAMMode;
     _mediaControlsPill.layer.borderColor = palette.border.CGColor;
-    _mediaBadgeLabel.textColor = palette.accent;
+    _mediaBadgeLabel.textColor = _mediaIsPlaying ? palette.accentGreen : palette.accent;
+    _mediaClockLabel.textColor = palette.textSecondary;
     _mediaTitleLabel.textColor = palette.textPrimary;
     _mediaArtistLabel.textColor = palette.textSecondary;
     _mediaProgressFill.backgroundColor = palette.accent;
@@ -485,9 +526,36 @@ static const CGFloat kHBHeaderHeight = 24.0;
 - (void)setLocked:(BOOL)locked {
     _locked = locked;
     _scaleButton.hidden = YES;
+    _swapMainButton.hidden = locked || !_canSwapToMain || (_currentBundleID.length == 0);
     _pickAppButton.hidden = locked;
     _closeButton.hidden = locked || (_currentBundleID.length == 0);
     [self updateFloatingCloseVisibility];
+    [self setNeedsLayout];
+}
+
+- (void)setCanSwapToMain:(BOOL)canSwapToMain {
+    if (_canSwapToMain == canSwapToMain) return;
+    _canSwapToMain = canSwapToMain;
+    _swapMainButton.hidden = _locked || !_canSwapToMain || (_currentBundleID.length == 0);
+    [self setNeedsLayout];
+}
+
+- (void)setIsExpandedFullscreen:(BOOL)isExpandedFullscreen {
+    if (_isExpandedFullscreen == isExpandedFullscreen) return;
+    _isExpandedFullscreen = isExpandedFullscreen;
+    UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:9.5 weight:UIImageSymbolWeightSemibold];
+    NSString *sym = isExpandedFullscreen ? @"arrow.down.right.and.arrow.up.left" : @"arrow.up.left.and.arrow.down.right";
+    UIImage *img = [UIImage systemImageNamed:sym withConfiguration:cfg];
+    if (img) {
+        [_expandButton setImage:[img imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forState:UIControlStateNormal];
+    }
+    if (_lastPalette) {
+        UIColor *miniBtnBg = _lastPalette.isLight
+            ? [UIColor colorWithRed:0.06 green:0.09 blue:0.16 alpha:0.08]
+            : [UIColor colorWithWhite:1.0 alpha:0.11];
+        _expandButton.backgroundColor = isExpandedFullscreen ? [_lastPalette.accent colorWithAlphaComponent:0.28] : miniBtnBg;
+        _expandButton.tintColor = isExpandedFullscreen ? _lastPalette.accent : _lastPalette.textPrimary;
+    }
     [self setNeedsLayout];
 }
 
@@ -500,6 +568,7 @@ static const CGFloat kHBHeaderHeight = 24.0;
     BOOL hasApp = (bundleID.length > 0);
     BOOL isMediaWidget = [bundleID isEqualToString:kHBMediaWidgetBundleID];
     _emptyAddButton.hidden = hasApp;
+    _swapMainButton.hidden = _locked || !_canSwapToMain || !hasApp;
     _closeButton.hidden = _locked || !hasApp;
     [self updateFloatingCloseVisibility];
     _statusLabel.hidden = YES;
@@ -542,11 +611,11 @@ static const CGFloat kHBHeaderHeight = 24.0;
         } else if (artist.length > 0) {
             _mediaArtistLabel.text = artist;
         } else {
-            _mediaArtistLabel.text = HBStr(@"CarPlay Audio", @"CarPlay Audio");
+            _mediaArtistLabel.text = @"Louhoang288 • Lux A2.0";
         }
     } else {
-        _mediaTitleLabel.text = HBStr(@"Chưa có nhạc đang phát", @"Nothing Playing");
-        _mediaArtistLabel.text = HBStr(@"Mở Apple Music, Spotify hoặc Zing MP3", @"Play audio on your iPhone");
+        _mediaTitleLabel.text = HBStr(@"Sẵn sàng phát nhạc", @"Ready for Audio");
+        _mediaArtistLabel.text = HBStr(@"Chạm ▶ hoặc mở Zing MP3 / Spotify", @"Tap ▶ or open Spotify / Zing MP3");
     }
 
     UIImage *artImg = (artData.length > 0) ? [UIImage imageWithData:artData] : nil;
@@ -555,7 +624,15 @@ static const CGFloat kHBHeaderHeight = 24.0;
     _mediaArtFallbackGradient.hidden = (artImg != nil);
 
     _mediaIsPlaying = (rate > 0.05);
-    _mediaBadgeLabel.text = _mediaIsPlaying ? HBStr(@"● ĐANG PHÁT", @"● NOW PLAYING") : HBStr(@"❚❚ TẠM DỪNG", @"❚❚ PAUSED");
+    _mediaClockLabel.text = [_mediaClockFormatter stringFromDate:[NSDate date]];
+    if (title.length > 0) {
+        _mediaBadgeLabel.text = _mediaIsPlaying ? HBStr(@"● ĐANG PHÁT", @"● NOW PLAYING") : HBStr(@"❚❚ TẠM DỪNG", @"❚❚ PAUSED");
+    } else {
+        _mediaBadgeLabel.text = HBStr(@"♫ SẴN SÀNG", @"♫ READY");
+    }
+    if (_lastPalette) {
+        _mediaBadgeLabel.textColor = _mediaIsPlaying ? _lastPalette.accentGreen : _lastPalette.accent;
+    }
     UIImageSymbolConfiguration *cfg = [UIImageSymbolConfiguration configurationWithPointSize:(_isPip ? 14.0 : 17.0) weight:UIImageSymbolWeightSemibold];
     UIImage *playImg = [UIImage systemImageNamed:(_mediaIsPlaying ? @"pause.fill" : @"play.fill") withConfiguration:cfg];
     [_mediaPlayBtn setImage:[playImg imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] forState:UIControlStateNormal];
@@ -612,8 +689,9 @@ static const CGFloat kHBHeaderHeight = 24.0;
         _mediaBgGradient.frame = _mediaWidgetView.bounds;
         _mediaBackdropArtView.frame = _mediaWidgetView.bounds;
         _mediaBlurView.frame = _mediaWidgetView.bounds;
+        _mediaScrimGradient.frame = _mediaWidgetView.bounds;
 
-        CGFloat topPad = (_isPip && _headerVisible) ? 36.0 : ((_headerVisible && !_autoFadeHeaders) ? 34.0 : 14.0);
+        CGFloat topPad = _headerVisible ? (_isPip ? 36.0 : 34.0) : 14.0;
         CGFloat bottomPad = (_isPip && !_locked) ? 40.0 : 12.0;
         CGFloat availH = MAX(60.0, mh - topPad - bottomPad);
         BOOL compact = (mw < 250.0 || availH < 150.0);
@@ -635,7 +713,10 @@ static const CGFloat kHBHeaderHeight = 24.0;
 
         CGFloat metaX = sidePad + artSize + (compact ? 10.0 : 14.0);
         CGFloat metaW = MAX(40.0, mw - metaX - sidePad);
-        _mediaBadgeLabel.frame = CGRectMake(metaX, topPad + 1.0, metaW, 13.0);
+        CGFloat clockW = 42.0;
+        _mediaClockLabel.text = [_mediaClockFormatter stringFromDate:[NSDate date]];
+        _mediaClockLabel.frame = CGRectMake(mw - sidePad - clockW, topPad, clockW, 13.0);
+        _mediaBadgeLabel.frame = CGRectMake(metaX, topPad + 1.0, MAX(36.0, metaW - clockW - 4.0), 13.0);
         _mediaTitleLabel.font = [UIFont systemFontOfSize:(compact ? 12.5 : 15.0) weight:UIFontWeightBold];
         _mediaTitleLabel.numberOfLines = compact ? 1 : 2;
         CGFloat titleH = compact ? 17.0 : 36.0;
@@ -680,10 +761,15 @@ static const CGFloat kHBHeaderHeight = 24.0;
         CGFloat pillPadY = 2.0;
 
         CGFloat ctrlInnerX = pillPadX;
-        // Hide cluttered 100% scale text pill cleanly; keep essential Pick / Expand / Close buttons only
+        // Hide cluttered 100% scale text pill cleanly; show Swap-to-Main on secondary panes + Pick / Expand / Close
         _scaleButton.frame = CGRectZero;
         _scaleButton.alpha = 0.0;
         _scaleButton.hidden = YES;
+        if (!_swapMainButton.hidden) {
+            _swapMainButton.frame = CGRectMake(ctrlInnerX, pillPadY, btnSize, btnSize);
+            _swapMainButton.layer.cornerRadius = btnSize * 0.5;
+            ctrlInnerX += btnSize + btnGap;
+        }
         if (!_pickAppButton.hidden) {
             _pickAppButton.frame = CGRectMake(ctrlInnerX, pillPadY, btnSize, btnSize);
             _pickAppButton.layer.cornerRadius = btnSize * 0.5;
@@ -731,6 +817,12 @@ static const CGFloat kHBHeaderHeight = 24.0;
     _statusLabel.frame = CGRectInset(_sceneContainerView.frame, 14.0, 14.0);
 }
 
+- (void)onSwapMainTapped {
+    [self bumpHeaderActivity];
+    if (!_locked && [self.delegate respondsToSelector:@selector(paneViewDidRequestSwapWithMain:)]) {
+        [self.delegate paneViewDidRequestSwapWithMain:self];
+    }
+}
 - (void)onPickAppTapped { [self bumpHeaderActivity]; if (!_locked) [self.delegate paneViewDidRequestAppPicker:self]; }
 - (void)onCloseTapped { [self bumpHeaderActivity]; if (!_locked) [self.delegate paneViewDidRequestCloseApp:self]; }
 - (void)onExpandTapped { [self bumpHeaderActivity]; [self.delegate paneViewDidRequestFullscreenToggle:self]; }

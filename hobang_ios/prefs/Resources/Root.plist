@@ -125,29 +125,19 @@
 			<string>Kiểu chia ưu tiên</string>
 			<key>validTitles</key>
 			<array>
-				<string>Toàn màn hình (1 ô 100%)</string>
-				<string>Chia đôi Trái | Phải</string>
-				<string>Chia Trên / Dưới (2 ô ngang)</string>
-				<string>⭐ 1 Chính Trái + 2 Phụ Phải (3 ô)</string>
-				<string>⭐ 1 Chính Trên + 2 Phụ Dưới (LuxA Chuẩn)</string>
-				<string>Chia 2x2 (4 ô)</string>
-				<string>⭐ Hình trong Hình (PiP nổi)</string>
-				<string>3 Cột dọc</string>
-				<string>2 Phụ Trái + 1 Chính Phải</string>
-				<string>2 Phụ Trên + 1 Chính Dưới</string>
+				<string>1 Chính Trên + 2 Phụ Dưới (LuxA Chuẩn)</string>
+				<string>1 Chính Trái + 2 Phụ Phải (3 ô)</string>
+				<string>Hình trong Hình (PiP 16:9)</string>
+				<string>Chia Trên / Dưới (2 ô)</string>
+				<string>Toàn màn hình (1 ô)</string>
 			</array>
 			<key>validValues</key>
 			<array>
-				<integer>0</integer>
-				<integer>1</integer>
-				<integer>2</integer>
-				<integer>3</integer>
 				<integer>4</integer>
-				<integer>5</integer>
+				<integer>3</integer>
 				<integer>6</integer>
-				<integer>7</integer>
-				<integer>8</integer>
-				<integer>9</integer>
+				<integer>2</integer>
+				<integer>0</integer>
 			</array>
 		</dict>
 		<dict>

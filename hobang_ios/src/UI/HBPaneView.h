@@ -13,6 +13,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)paneViewDidRequestFullscreenToggle:(HBPaneView *)paneView;
 - (void)paneViewDidRequestCycleScale:(HBPaneView *)paneView;
 @optional
+- (void)paneViewDidRequestSwapWithMain:(HBPaneView *)paneView;
 - (void)paneView:(HBPaneView *)paneView didTriggerMediaCommand:(HBMediaCommand)command;
 @end
 
@@ -24,6 +25,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) UIView *sceneContainerView;
 @property (nonatomic, assign) BOOL headerVisible;
 @property (nonatomic, assign) BOOL locked;
+@property (nonatomic, assign) BOOL canSwapToMain;
+@property (nonatomic, assign) BOOL isExpandedFullscreen;
 @property (nonatomic, assign) BOOL fullScreenSplit;
 @property (nonatomic, assign) BOOL isPip;
 @property (nonatomic, assign) BOOL lowRAMMode;

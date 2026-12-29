@@ -151,7 +151,12 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
     _autoLaunchOnCarPlay = [[self val:kHBPrefAutoLaunch inDict:dict def:@YES] boolValue];
 
     NSInteger rawLayout = [[self val:kHBPrefLayoutMode inDict:dict def:@(HBLayoutModeTripleTopMain)] integerValue];
-    if (rawLayout < 0 || rawLayout > HBLayoutModeTripleBottomMain) rawLayout = HBLayoutModeTripleTopMain;
+    BOOL isAllowedLayout = (rawLayout == HBLayoutModeSingleFull ||
+                            rawLayout == HBLayoutModeSplitTopBottom ||
+                            rawLayout == HBLayoutModeTripleLeftMain ||
+                            rawLayout == HBLayoutModeTripleTopMain ||
+                            rawLayout == HBLayoutModePictureInPicture);
+    if (!isAllowedLayout) rawLayout = HBLayoutModeTripleTopMain;
     _layoutMode = (HBLayoutMode)rawLayout;
 
     _primarySplitRatio = MIN(0.80, MAX(0.20, [[self val:kHBPrefPrimaryRatio inDict:dict def:@(0.54)] doubleValue]));

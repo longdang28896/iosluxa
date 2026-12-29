@@ -110,10 +110,11 @@ def test_layout_mode_parity() -> None:
         fail("Root.plist missing layoutMode specifier")
     valid_vals = layout_item.get("validValues", [])
     valid_titles = layout_item.get("validTitles", [])
-    if valid_vals != list(range(10)) or len(valid_titles) != 10:
-        fail(f"Root.plist layoutMode mismatch: values={valid_vals}, titles={len(valid_titles)}")
+    expected_vals = [4, 3, 6, 2, 0]
+    if valid_vals != expected_vals or len(valid_titles) != len(expected_vals):
+        fail(f"Root.plist layoutMode mismatch: values={valid_vals}, expected={expected_vals}, titles={len(valid_titles)}")
 
-    print("[PASS] All 10 HBLayoutMode cases are consistent across HBTypes.h, HBLayoutEngine.m, and Root.plist.")
+    print("[PASS] All 10 internal HBLayoutMode cases and 5 streamlined Root.plist modes are consistent.")
 
 
 def test_prefs_detail_controllers_inherit_ps() -> None:

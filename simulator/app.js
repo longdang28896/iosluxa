@@ -96,6 +96,8 @@
   let state = loadState();
   let hudTimer = null;
   let fadeTimer = null;
+  let prevLayoutBeforeExpand = null;
+  let expandedFromIdx = -1;
 
   function loadState() {
     try {
@@ -209,11 +211,11 @@
         break;
       }
 
-      case 6: { // Main + Floating PiP
+      case 6: { // Main + Floating 16:9 PiP
         panes.push({ x: x0, y: y0, w: innerW, h: innerH, isPip: false });
-        const preset = PIP_SIZE_PRESETS[state.pipSizePreset] || PIP_SIZE_PRESETS[1];
-        const pipW = Math.round(clamp(innerW * preset.wRatio, preset.minW, innerW * 0.56));
-        const pipH = Math.round(clamp(innerH * preset.hRatio, preset.minH, innerH * 0.65));
+        const pipMult = state.pipSizePreset === 0 ? 0.82 : state.pipSizePreset === 2 ? 1.15 : 1.0;
+        const pipW = Math.round(clamp(Math.floor(innerW * 0.38 * pipMult), 216, innerW * 0.45));
+        const pipH = Math.round(clamp(Math.floor((pipW * 9) / 16) + 22, 124, innerH * 0.38));
         const margin = 12;
         const isRight = state.pipCorner === 1 || state.pipCorner === 3;
         const isBottom = state.pipCorner === 2 || state.pipCorner === 3;
@@ -299,14 +301,19 @@
 
     if (app.type === "media-widget") {
       const tr = MEDIA_TRACKS[simTrackIndex % MEDIA_TRACKS.length];
+      const nowD = new Date();
+      const clockTxt = `${String(nowD.getHours()).padStart(2, "0")}:${String(nowD.getMinutes()).padStart(2, "0")}`;
       return `
         <div class="sim-app sim-media-widget ${compactCls}">
           ${sizeBadge}
-          <div class="media-glow-bg"></div>
+          <div class="media-glow-bg" style="background:${tr.artBg};opacity:0.26"></div>
           <div class="mw-top">
             <div class="mw-art" style="background:${tr.artBg}">${tr.icon}</div>
             <div class="mw-meta">
-              <div class="mw-badge">● ĐANG PHÁT</div>
+              <div class="mw-top-row">
+                <div class="mw-badge" style="color:${simMediaPlaying ? "#34d399" : "#38bdf8"}">${simMediaPlaying ? "● ĐANG PHÁT" : "❚❚ TẠM DỪNG"}</div>
+                <div class="mw-clock">${clockTxt}</div>
+              </div>
               <div class="mw-title">${tr.title}</div>
               <div class="mw-artist">${tr.artist}</div>
             </div>
@@ -464,6 +471,8 @@
         paneEl.style.width = `${pane.w}px`;
         paneEl.style.height = `${pane.h}px`;
 
+        const isExpandedReturn = (state.layoutMode === 0 && prevLayoutBeforeExpand !== null && index === 0);
+        const canPromote = (!pane.isPip && layout.panes.length > 1 && index > 0);
         const headerHtml = `
           <div class="pane-header ${state.showPaneHeaders ? "" : "hidden"}">
             <div class="pane-title">
@@ -471,8 +480,9 @@
               <span>${pane.isPip ? "PiP • " : ""}${app.name}</span>
             </div>
             <div class="pane-btns">
+              ${canPromote ? `<button class="pane-mini-btn swap-btn" data-act="promote" data-idx="${index}" title="Đưa lên Ô Chính">⇅</button>` : ""}
               <button class="pane-mini-btn" data-act="pick" data-idx="${index}">Đổi</button>
-              ${!pane.isPip ? `<button class="pane-mini-btn" data-act="full" data-idx="${index}">⛶</button>` : `<button class="pane-mini-btn" data-act="swap">⇄</button>`}
+              ${!pane.isPip ? `<button class="pane-mini-btn ${isExpandedReturn ? "expanded-btn" : ""}" data-act="full" data-idx="${index}" title="${isExpandedReturn ? "Trả về bố cục cũ" : "Phóng to toàn màn hình"}">${isExpandedReturn ? "⤡" : "⛶"}</button>` : `<button class="pane-mini-btn" data-act="swap">⇄</button>`}
             </div>
           </div>
         `;
@@ -493,7 +503,17 @@
             ev.stopPropagation();
             const act = btn.dataset.act;
             if (act === "pick") openAppPickerModal(Number(btn.dataset.idx));
-            else if (act === "swap") swapMainAndPip();
+            else if (act === "promote") {
+              const pIdx = Number(btn.dataset.idx);
+              if (pIdx > 0) {
+                const targetBid = state.paneApps[pIdx];
+                state.paneApps[pIdx] = state.paneApps[0];
+                state.paneApps[0] = targetBid;
+                saveState();
+                renderAll();
+                showHud(`⇄ Đã đưa ${getApp(targetBid).name} lên Ô Chính`);
+              }
+            } else if (act === "swap") swapMainAndPip();
             else if (act === "pip-size") {
               state.pipSizePreset = (state.pipSizePreset + 1) % 3;
               saveState();
@@ -504,10 +524,32 @@
               saveState();
               renderAll();
             } else if (act === "full") {
-              state.layoutMode = 0;
-              state.paneApps[0] = state.paneApps[Number(btn.dataset.idx)];
-              saveState();
-              renderAll();
+              const idx = Number(btn.dataset.idx);
+              if (state.layoutMode === 0 && prevLayoutBeforeExpand !== null) {
+                if (expandedFromIdx > 0) {
+                  const t = state.paneApps[0];
+                  state.paneApps[0] = state.paneApps[expandedFromIdx];
+                  state.paneApps[expandedFromIdx] = t;
+                }
+                state.layoutMode = prevLayoutBeforeExpand;
+                prevLayoutBeforeExpand = null;
+                expandedFromIdx = -1;
+                saveState();
+                renderAll();
+                showHud("⤡ Đã quay lại bố cục trước");
+              } else {
+                prevLayoutBeforeExpand = state.layoutMode;
+                expandedFromIdx = idx;
+                if (idx > 0) {
+                  const t = state.paneApps[0];
+                  state.paneApps[0] = state.paneApps[idx];
+                  state.paneApps[idx] = t;
+                }
+                state.layoutMode = 0;
+                saveState();
+                renderAll();
+                showHud("⤢ Phóng to • Chạm lại ⤡ để về 3 ô");
+              }
             }
           });
         });
@@ -696,6 +738,30 @@
     return m ? parseFloat(m[1]) : 1;
   }
 
+  function applyDrivingPreset() {
+    prevLayoutBeforeExpand = null;
+    expandedFromIdx = -1;
+    state.layoutMode = 4;
+    state.primarySplitRatio = getLayoutModeSpec(4).defaultPrimary;
+    state.secondarySplitRatio = 0.5;
+    state.paneApps = ["vn.vietmap.live", "com.google.ios.youtube", "com.hobang.mediawidget"];
+    saveState();
+    renderAll();
+    showHud("🚗 Chế độ Lái xe: Bản đồ + Media (3 ô)");
+  }
+
+  function applyEntertainmentPreset() {
+    prevLayoutBeforeExpand = null;
+    expandedFromIdx = -1;
+    state.layoutMode = 6;
+    state.primarySplitRatio = 1.0;
+    state.paneApps[0] = "com.google.ios.youtube";
+    state.paneApps[1] = "vn.vietmap.live";
+    saveState();
+    renderAll();
+    showHud("🎬 Giải trí: Video lớn + Bản đồ PiP 16:9");
+  }
+
   function swapMainAndPip() {
     const tmp = state.paneApps[0];
     state.paneApps[0] = state.paneApps[1];
@@ -766,8 +832,12 @@
 
     modal.innerHTML = `
       <div class="cp-modal-header">
-        <strong>Chọn kiểu chia màn hình Lux A2.0</strong>
+        <strong>LuxACarPlay • Bố cục 3 ô &amp; PiP</strong>
         <button class="pane-mini-btn" id="btnCloseModal">Đóng ✕</button>
+      </div>
+      <div class="btn-row" style="margin-bottom:10px">
+        <button class="action-btn primary" id="cpModalDriveBtn">🚗 Chế độ Lái xe (3 ô)</button>
+        <button class="action-btn" id="cpModalEntBtn">🎬 Giải trí (PiP 16:9)</button>
       </div>
       <div class="cp-modal-grid">
         ${LAYOUT_MODES.map((m) => `
@@ -781,8 +851,12 @@
     `;
 
     modal.querySelector("#btnCloseModal").onclick = () => backdrop.classList.add("hidden");
+    modal.querySelector("#cpModalDriveBtn").onclick = () => { backdrop.classList.add("hidden"); applyDrivingPreset(); };
+    modal.querySelector("#cpModalEntBtn").onclick = () => { backdrop.classList.add("hidden"); applyEntertainmentPreset(); };
     modal.querySelectorAll("[data-mode]").forEach((b) => {
       b.onclick = () => {
+        prevLayoutBeforeExpand = null;
+        expandedFromIdx = -1;
         state.layoutMode = Number(b.dataset.mode);
         state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;
         state.secondarySplitRatio = 0.5;
@@ -804,6 +878,8 @@
     `).join("");
     grid.querySelectorAll("[data-lmode]").forEach((btn) => {
       btn.onclick = () => {
+        prevLayoutBeforeExpand = null;
+        expandedFromIdx = -1;
         state.layoutMode = Number(btn.dataset.lmode);
         state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;
         state.secondarySplitRatio = 0.5;
@@ -1101,6 +1177,8 @@
         renderAll();
       };
     });
+    document.getElementById("btnPresetDrive").onclick = applyDrivingPreset;
+    document.getElementById("btnPresetEnt").onclick = applyEntertainmentPreset;
     document.getElementById("btnSwapPip").onclick = swapMainAndPip;
     document.getElementById("btnResetSplit").onclick = () => {
       state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;

@@ -141,7 +141,16 @@ typedef void (*MRMediaRemoteGetNowPlayingInfoFn)(dispatch_queue_t queue, void (^
             NSData *artData = info[@"kMRMediaRemoteNowPlayingInfoArtworkData"];
             NSNumber *rate = info[@"kMRMediaRemoteNowPlayingInfoPlaybackRate"];
             NSNumber *elapsed = info[@"kMRMediaRemoteNowPlayingInfoElapsedTime"];
+            NSDate *timestamp = info[@"kMRMediaRemoteNowPlayingInfoTimestamp"];
             NSNumber *duration = info[@"kMRMediaRemoteNowPlayingInfoDuration"];
+
+            if ([elapsed isKindOfClass:[NSNumber class]] && [rate isKindOfClass:[NSNumber class]] &&
+                [rate doubleValue] > 0.05 && [timestamp isKindOfClass:[NSDate class]]) {
+                NSTimeInterval delta = [[NSDate date] timeIntervalSinceDate:timestamp];
+                if (delta > 0.0 && delta < 3600.0) {
+                    elapsed = @(MAX(0.0, [elapsed doubleValue] + delta * [rate doubleValue]));
+                }
+            }
 
             if ([title isKindOfClass:[NSString class]] && title.length > 0) meta[@"title"] = title;
             if ([artist isKindOfClass:[NSString class]] && artist.length > 0) meta[@"artist"] = artist;

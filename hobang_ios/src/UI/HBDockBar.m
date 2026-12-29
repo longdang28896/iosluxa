@@ -114,6 +114,9 @@
         // 3. Cụm dưới cùng: Chia màn hình, Mic, Khóa màn hình, Phím Home (tỉ lệ siêu gọn 3/5)
         _layoutBtn = [self makeSymbolButton:@"rectangle.split.2x1" pointSize:10.5];
         [_layoutBtn addTarget:self action:@selector(onLayoutMenu) forControlEvents:UIControlEventTouchUpInside];
+        UILongPressGestureRecognizer *layoutLongPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(onLayoutMenuLongPress:)];
+        layoutLongPress.minimumPressDuration = 0.45;
+        [_layoutBtn addGestureRecognizer:layoutLongPress];
         [self addSubview:_layoutBtn];
 
         _micBtn = [self makeSymbolButton:@"mic.fill" pointSize:10.5];
@@ -447,6 +450,11 @@
 
 - (void)onCluster { [self.delegate dockBarDidTapCluster:self]; }
 - (void)onLayoutMenu { [self.delegate dockBarDidTapLayoutMenu:self]; }
+- (void)onLayoutMenuLongPress:(UILongPressGestureRecognizer *)g {
+    if (g.state == UIGestureRecognizerStateBegan && [self.delegate respondsToSelector:@selector(dockBarDidLongPressLayoutMenu:)]) {
+        [self.delegate dockBarDidLongPressLayoutMenu:self];
+    }
+}
 - (void)onVoice { [self.delegate dockBarDidTapVoice:self]; }
 - (void)onLock { [self.delegate dockBarDidTapToggleLock:self]; }
 - (void)onMinimize { [self.delegate dockBarDidTapMinimize:self]; }

@@ -136,7 +136,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
         _recentAppBundleIDs = [NSMutableArray array];
         _pickingForPaneIndex = -1;
         _expandedPaneIndex = -1;
-        _previousLayoutBeforeExpand = HBLayoutModeSplitHorizontal;
+        _previousLayoutBeforeExpand = HBLayoutModeTripleTopMain;
         _tripStartTime = CACurrentMediaTime();
 
         _clockFormatter = [[NSDateFormatter alloc] init];
@@ -818,7 +818,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     }
 
     [self.periodicTimer invalidate];
-    self.periodicTimer = [NSTimer scheduledTimerWithTimeInterval:5.0 repeats:YES block:^(NSTimer *timer) {
+    self.periodicTimer = [NSTimer scheduledTimerWithTimeInterval:2.5 repeats:YES block:^(NSTimer *timer) {
         if (!weakSelf) return;
         [weakSelf refreshClusterDisplay];
         if (!weakSelf.isMinimized) {
@@ -1075,11 +1075,11 @@ static const CGFloat kHBPaneSpacing = 9.0;
                     (id)[UIColor colorWithRed:0.86 green:0.90 blue:0.95 alpha:1.0].CGColor
                 ];
             } else {
-                // VinFast Midnight Cobalt backdrop harmonizing with top V-chevron & cyan climate bar
+                // Deep OLED Midnight Slate harmonizing with VinFast Lux A2.0 glossy screen
                 self.ambientGradientLayer.colors = @[
-                    (id)[UIColor colorWithRed:0.020 green:0.039 blue:0.078 alpha:1.0].CGColor,
-                    (id)[UIColor colorWithRed:0.043 green:0.114 blue:0.239 alpha:1.0].CGColor,
-                    (id)[UIColor colorWithRed:0.027 green:0.067 blue:0.141 alpha:1.0].CGColor
+                    (id)[UIColor colorWithRed:0.015 green:0.025 blue:0.055 alpha:1.0].CGColor,
+                    (id)[UIColor colorWithRed:0.030 green:0.068 blue:0.145 alpha:1.0].CGColor,
+                    (id)[UIColor colorWithRed:0.018 green:0.035 blue:0.080 alpha:1.0].CGColor
                 ];
             }
             [CATransaction commit];
@@ -1201,6 +1201,8 @@ static const CGFloat kHBPaneSpacing = 9.0;
         HBPaneView *pane = self.paneViews[i];
         pane.lowRAMMode = prefs.isLowRAMOptimizationActive;
         pane.isPip = (isPiP && i == 1);
+        pane.canSwapToMain = (!isPiP && visibleCount > 1 && i > 0);
+        pane.isExpandedFullscreen = (activeMode == HBLayoutModeSingleFull && self.expandedPaneIndex >= 0 && i == 0);
         pane.customCornerRadius = prefs.paneCornerRadiusValue;
         pane.autoFadeHeaders = prefs.autoFadeHeaders;
         pane.fullScreenSplit = (fullScreen && !(isPiP && i == 1));
@@ -1214,9 +1216,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
             pane.hidden = NO;
             CGRect targetFrame = [layout.paneFrames[i] CGRectValue];
             if (isPiP && i == 1) {
-                CGFloat pipMult = (prefs.pipSizePreset == 0) ? 0.80 : ((prefs.pipSizePreset == 2) ? 1.22 : 1.0);
-                CGFloat pipW = MIN(inner.size.width * 0.56, MAX(165.0, floor(targetFrame.size.width * pipMult)));
-                CGFloat pipH = MIN(inner.size.height * 0.65, MAX(118.0, floor(targetFrame.size.height * pipMult)));
+                CGFloat pipMult = (prefs.pipSizePreset == 0) ? 0.82 : ((prefs.pipSizePreset == 2) ? 1.15 : 1.0);
+                CGFloat pipW = MIN(inner.size.width * 0.45, MAX(216.0, floor(inner.size.width * 0.38 * pipMult)));
+                CGFloat pipH = MIN(inner.size.height * 0.38, MAX(124.0, floor(pipW * 9.0 / 16.0) + 22.0));
                 CGFloat inset = 12.0;
                 CGFloat px = (self.pipCorner == 2 || self.pipCorner == 3)
                     ? (inner.origin.x + inset)
@@ -1431,8 +1433,70 @@ static const CGFloat kHBPaneSpacing = 9.0;
     }
 }
 
+- (BOOL)isBundleIDInstalled:(NSString *)bid {
+    if (bid.length == 0) return NO;
+    if ([bid isEqualToString:kHBMediaWidgetBundleID]) return YES;
+    @try {
+        Class wsCls = objc_getClass("LSApplicationWorkspace");
+        SEL defSel = NSSelectorFromString(@"defaultWorkspace");
+        SEL instSel = NSSelectorFromString(@"applicationIsInstalled:");
+        if (wsCls && [wsCls respondsToSelector:defSel]) {
+            id ws = ((id (*)(id, SEL))objc_msgSend)(wsCls, defSel);
+            if (ws && [ws respondsToSelector:instSel]) {
+                return ((BOOL (*)(id, SEL, id))objc_msgSend)(ws, instSel, bid);
+            }
+        }
+    } @catch (NSException *e) {}
+    return NO;
+}
+
+- (NSString *)firstInstalledBundleIDFromCandidates:(NSArray<NSString *> *)candidates excluding:(nullable NSString *)excludeBid {
+    for (NSString *bid in candidates) {
+        if (excludeBid.length > 0 && [bid isEqualToString:excludeBid]) continue;
+        if ([self isBundleIDInstalled:bid]) return bid;
+    }
+    return @"";
+}
+
+- (void)ensureSmartDefaultPanesIfEmptyForVisibleCount:(NSInteger)visibleCount forceApplyPreset:(BOOL)forcePreset isEntertainment:(BOOL)entertainment {
+    HBPreferences *prefs = [HBPreferences sharedInstance];
+    if (!forcePreset) {
+        BOOL anyAssigned = NO;
+        for (NSInteger i = 0; i < visibleCount; i++) {
+            if ([prefs bundleIDForPaneIndex:i].length > 0) { anyAssigned = YES; break; }
+        }
+        if (anyAssigned) return;
+    }
+
+    NSString *bestMap = [self firstInstalledBundleIDFromCandidates:@[@"vn.vietmap.live", @"com.vietmap.live", @"com.google.Maps", @"com.waze.iphone", @"com.apple.Maps"] excluding:nil];
+    if (bestMap.length == 0 && prefs.enabledApps.count > 0) bestMap = prefs.enabledApps.firstObject;
+
+    NSString *bestVideo = [self firstInstalledBundleIDFromCandidates:@[@"com.google.ios.youtube", @"com.zing.mp3", @"com.spotify.client", @"com.apple.Music"] excluding:bestMap];
+    if (bestVideo.length == 0) {
+        bestVideo = [self firstInstalledBundleIDFromCandidates:prefs.enabledApps excluding:bestMap];
+    }
+
+    if (entertainment) {
+        NSString *yt = [self isBundleIDInstalled:@"com.google.ios.youtube"] ? @"com.google.ios.youtube" : bestVideo;
+        if (yt.length > 0) [prefs setBundleID:yt forPaneIndex:0];
+        if (bestMap.length > 0 && ![bestMap isEqualToString:yt]) {
+            [prefs setBundleID:bestMap forPaneIndex:1];
+        } else {
+            [prefs setBundleID:kHBMediaWidgetBundleID forPaneIndex:1];
+        }
+        if (visibleCount >= 3) [prefs setBundleID:kHBMediaWidgetBundleID forPaneIndex:2];
+        return;
+    }
+
+    if (bestMap.length > 0) [prefs setBundleID:bestMap forPaneIndex:0];
+    if (visibleCount >= 2 && bestVideo.length > 0) [prefs setBundleID:bestVideo forPaneIndex:1];
+    if (visibleCount >= 3) {
+        // Giữ 0 MB RAM cho ô phụ thứ 3 bằng Thẻ Nhạc Media (tối ưu iPhone 7 2GB RAM)
+        [prefs setBundleID:kHBMediaWidgetBundleID forPaneIndex:2];
+    }
+}
+
 - (void)refreshDashboardLayoutAndScenes {
-    [self layoutWorkspaceOnly];
     HBPreferences *prefs = [HBPreferences sharedInstance];
     HBLayoutMode activeMode = prefs.layoutMode;
     NSInteger maxPanes = prefs.effectiveMaxActivePanes;
@@ -1441,6 +1505,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
     }
 
     NSInteger visibleCount = [HBLayoutEngine paneCountForLayout:activeMode];
+    [self ensureSmartDefaultPanesIfEmptyForVisibleCount:visibleCount forceApplyPreset:NO isEntertainment:NO];
+    [self layoutWorkspaceOnly];
+
     for (NSInteger i = 0; i < visibleCount; i++) {
         NSString *bid = [prefs bundleIDForPaneIndex:i];
         HBPaneView *pane = self.paneViews[i];
@@ -1743,17 +1810,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
 - (void)onSecondaryDividerDoubleTap:(UITapGestureRecognizer *)g {
     HBPreferences *prefs = [HBPreferences sharedInstance];
     if (prefs.layoutLocked) return;
-    HBLayoutMode mode = prefs.layoutMode;
-    NSInteger a = 1, b = 2;
-    if (mode == HBLayoutModeTripleRightMain || mode == HBLayoutModeTripleBottomMain) {
-        a = 0; b = 1;
-    } else if (mode == HBLayoutModeQuadGrid) {
-        a = 0; b = 2;
-    }
-    [prefs swapPane:a withPane:b];
-    [prefs recordCurrentAsRecentSetup];
+    [prefs swapPane:1 withPane:2];
     [self refreshDashboardLayoutAndScenes];
-    [self showHudMessage:HBStr(@"⇄ Đã đảo vị trí 2 ô phụ", @"⇄ Swapped 2 panes")];
+    [self showHudMessage:HBStr(@"⇄ Đã đảo 2 ô phụ", @"⇄ Swapped 2 side panes")];
 }
 
 - (void)onPipSwapTapped {
@@ -2088,17 +2147,31 @@ static const CGFloat kHBPaneSpacing = 9.0;
     });
 }
 
+- (void)paneViewDidRequestSwapWithMain:(HBPaneView *)paneView {
+    HBPreferences *prefs = [HBPreferences sharedInstance];
+    if (prefs.layoutLocked || paneView.paneIndex <= 0) return;
+    NSString *promotedBid = paneView.currentBundleID;
+    [prefs swapPane:0 withPane:paneView.paneIndex];
+    [self refreshDashboardLayoutAndScenes];
+    NSString *appName = promotedBid.length > 0 ? [self displayNameForBundleID:promotedBid] : HBStr(@"Ô phụ", @"Pane");
+    [self showHudMessage:[NSString stringWithFormat:HBStr(@"⇄ Đã đưa %@ lên Ô Chính", @"⇄ Promoted %@ to Main"), appName]];
+}
+
 - (void)paneViewDidRequestFullscreenToggle:(HBPaneView *)paneView {
     HBPreferences *prefs = [HBPreferences sharedInstance];
     if (prefs.layoutMode == HBLayoutModeSingleFull && self.expandedPaneIndex >= 0) {
         if (self.expandedPaneIndex != 0) [prefs swapPane:0 withPane:self.expandedPaneIndex];
+        HBLayoutMode restoreMode = self.previousLayoutBeforeExpand;
         self.expandedPaneIndex = -1;
-        [self applyLayoutMode:self.previousLayoutBeforeExpand resetRatio:NO];
+        [self applyLayoutMode:restoreMode resetRatio:NO];
+        [self showHudMessage:HBStr(@"⤡ Đã quay lại bố cục chia màn", @"⤡ Restored split layout")];
     } else {
-        self.previousLayoutBeforeExpand = prefs.layoutMode;
+        HBLayoutMode cur = (prefs.layoutMode == HBLayoutModeSingleFull) ? HBLayoutModeTripleTopMain : prefs.layoutMode;
+        self.previousLayoutBeforeExpand = cur;
         self.expandedPaneIndex = paneView.paneIndex;
         if (paneView.paneIndex != 0) [prefs swapPane:0 withPane:paneView.paneIndex];
         [self applyLayoutMode:HBLayoutModeSingleFull resetRatio:NO];
+        [self showHudMessage:HBStr(@"⤢ Phóng to • Chạm lại để về 3 ô", @"⤢ Expanded • Tap again to restore")];
     }
 }
 
@@ -2131,89 +2204,6 @@ static const CGFloat kHBPaneSpacing = 9.0;
     return panel;
 }
 
-- (void)dockBarDidTapCluster:(HBDockBar *)dockBar {
-    [self resetAutoHideDockTimer];
-    [self dismissOverlays];
-    HBPreferences *prefs = [HBPreferences sharedInstance];
-    NSDictionary *park = [prefs savedParkingLocation];
-
-    UIView *overlay = [[UIView alloc] initWithFrame:self.view.bounds];
-    overlay.backgroundColor = [UIColor colorWithRed:0.02 green:0.03 blue:0.07 alpha:0.54];
-    UIView *bgTap = [[UIView alloc] initWithFrame:overlay.bounds];
-    bgTap.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    [bgTap addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(dismissOverlays)]];
-    [overlay addSubview:bgTap];
-
-    CGFloat pw = MIN(360.0, self.view.bounds.size.width - 28.0);
-    CGFloat ph = MIN(300.0, MAX(140.0, self.view.bounds.size.height - 14.0));
-    UIView *panel = [self makeGlassModalPanelWithFrame:CGRectMake((self.view.bounds.size.width - pw) * 0.5, (self.view.bounds.size.height - ph) * 0.5, pw, ph) cornerRadius:22.0];
-    [overlay addSubview:panel];
-
-    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 10, pw - 52, 20)];
-    title.text = HBStr(@"Chuyến đi & Vị trí đỗ xe", @"Trip & Parking Pin");
-    title.font = [UIFont boldSystemFontOfSize:14.0];
-    title.textColor = [UIColor whiteColor];
-    [panel addSubview:title];
-
-    HBDriverAssist *assist = [HBDriverAssist sharedInstance];
-    UILabel *gpsStatus = [[UILabel alloc] initWithFrame:CGRectMake(14, 31, pw - 28, 15)];
-    gpsStatus.font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightMedium];
-    if (assist.hasLocationFix) {
-        NSString *src = assist.activeLocationSourceLabel.length > 0 ? assist.activeLocationSourceLabel : @"GPS";
-        gpsStatus.text = [NSString stringWithFormat:HBStr(@"GPS: %@ (±%.0fm) • Tự ghim: %@", @"GPS: %@ (±%.0fm) • Auto-pin: %@"),
-            src, MAX(1.0, assist.lastHorizontalAccuracy), prefs.autoParkingPinEnabled ? HBStr(@"Bật", @"On") : HBStr(@"Tắt", @"Off")];
-        gpsStatus.textColor = [UIColor colorWithRed:0.35 green:0.85 blue:0.55 alpha:1.0];
-    } else {
-        NSString *src = assist.activeLocationSourceLabel.length > 0 ? assist.activeLocationSourceLabel : @"CoreLocation";
-        gpsStatus.text = [NSString stringWithFormat:HBStr(@"GPS: Đang dò (%@) • Tự ghim: %@", @"GPS: Searching (%@) • Auto-pin: %@"),
-            src, prefs.autoParkingPinEnabled ? HBStr(@"Bật", @"On") : HBStr(@"Tắt", @"Off")];
-        gpsStatus.textColor = [UIColor colorWithRed:0.96 green:0.74 blue:0.26 alpha:1.0];
-    }
-    [panel addSubview:gpsStatus];
-
-    UIButton *closeB = [self makeModalCloseButtonAtX:pw - 38 y:8];
-    [panel addSubview:closeB];
-
-    CGFloat topY = 50.0;
-    CGFloat scrollH = MAX(60.0, ph - topY - 10.0);
-    UIScrollView *clusterScroll = [[UIScrollView alloc] initWithFrame:CGRectMake(0, topY, pw, scrollH)];
-    clusterScroll.alwaysBounceVertical = NO;
-    [panel addSubview:clusterScroll];
-
-    CGFloat gapY = 6.0;
-    CGFloat btnH = MAX(32.0, floor((scrollH - gapY * 4.0) / 5.0));
-
-    UIButton *saveBtn = [self makeModalActionButton:HBStr(@"Lưu vị trí đỗ xe hiện tại (GPS)", @"Pin Current Parking Spot (GPS)") bg:[UIColor colorWithRed:0.15 green:0.39 blue:0.92 alpha:1.0] frame:CGRectMake(14, 0, pw - 28, btnH)];
-    [saveBtn addTarget:self action:@selector(onSaveParkingNow) forControlEvents:UIControlEventTouchUpInside];
-    [clusterScroll addSubview:saveBtn];
-
-    UIButton *findBtn = [self makeModalActionButton:(park ? HBStr(@"Mở bản đồ tìm xe đã đỗ", @"Navigate to Parked Car") : HBStr(@"Chưa có vị trí đỗ xe đã lưu", @"No Parked Location Saved")) bg:[UIColor colorWithRed:0.09 green:0.64 blue:0.29 alpha:1.0] frame:CGRectMake(14, btnH + gapY, pw - 28, btnH)];
-    findBtn.enabled = (park != nil);
-    findBtn.alpha = park ? 1.0 : 0.45;
-    [findBtn addTarget:self action:@selector(onFindParkingNow) forControlEvents:UIControlEventTouchUpInside];
-    [clusterScroll addSubview:findBtn];
-
-    UIButton *shrinkBtn = [self makeModalActionButton:HBStr(@"Thu nhỏ màn hình (Tránh nút xe)", @"Shrink Screen (Avoid Car Buttons)") bg:[UIColor colorWithRed:0.20 green:0.26 blue:0.38 alpha:1.0] frame:CGRectMake(14, (btnH + gapY) * 2.0, pw - 28, btnH)];
-    [shrinkBtn addTarget:self action:@selector(onOpenScreenShrinkEditor) forControlEvents:UIControlEventTouchUpInside];
-    [clusterScroll addSubview:shrinkBtn];
-
-    NSString *layoutModeTitle = prefs.keepNativeAppLayout
-        ? HBStr(@"Hiển thị app: Giữ bố cục gốc (Kéo khít 100%)", @"App Layout: Keep Native (Stretch 100%)")
-        : HBStr(@"Hiển thị app: Dàn trang 1:1 theo ô chia", @"App Layout: Dynamic Pane Reflow (1:1)");
-    UIButton *nativeLayoutBtn = [self makeModalActionButton:layoutModeTitle bg:[UIColor colorWithRed:0.28 green:0.22 blue:0.44 alpha:1.0] frame:CGRectMake(14, (btnH + gapY) * 3.0, pw - 28, btnH)];
-    [nativeLayoutBtn addTarget:self action:@selector(onToggleKeepNativeAppLayout) forControlEvents:UIControlEventTouchUpInside];
-    [clusterScroll addSubview:nativeLayoutBtn];
-
-    UIButton *resetBtn = [self makeModalActionButton:HBStr(@"Đặt lại đồng hồ chuyến đi (00:00)", @"Reset Trip Timer (00:00)") bg:[UIColor colorWithRed:0.14 green:0.17 blue:0.25 alpha:1.0] frame:CGRectMake(14, (btnH + gapY) * 4.0, pw - 28, btnH)];
-    [resetBtn addTarget:self action:@selector(onResetTripNow) forControlEvents:UIControlEventTouchUpInside];
-    [clusterScroll addSubview:resetBtn];
-    clusterScroll.contentSize = CGSizeMake(pw, (btnH + gapY) * 5.0);
-
-    self.modalOverlay = overlay;
-    [self.view addSubview:overlay];
-    [self animateModalPopInOverlay:overlay panel:panel];
-}
-
 - (void)animateModalPopInOverlay:(UIView *)overlay panel:(UIView *)panel {
     if ([HBPreferences sharedInstance].effectiveReduceMotion) return;
     overlay.alpha = 0.0;
@@ -2224,53 +2214,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
     } completion:nil];
 }
 
-- (void)onSaveParkingNow {
-    HBDriverAssist *a = [HBDriverAssist sharedInstance];
-    [self dismissOverlays];
-    double lat = 0, lon = 0;
-    if ([a fetchCurrentCoordinatesLat:&lat lon:&lon]) {
-        [[HBPreferences sharedInstance] saveParkingLatitude:lat longitude:lon];
-        [self showHudMessage:HBStr(@"Đã lưu vị trí đỗ xe hiện tại", @"Saved current parking spot")];
-    } else {
-        [self showHudMessage:HBStr(@"Đang lấy tín hiệu GPS...", @"Acquiring GPS signal...")];
-        __weak typeof(self) weakSelf = self;
-        [a requestOneShotParkingPinWithCompletion:^(BOOL success, double pLat, double pLon, NSString * _Nullable errorCode) {
-            if (!weakSelf) return;
-            if (success) {
-                [weakSelf showHudMessage:HBStr(@"Đã lưu vị trí đỗ xe hiện tại", @"Saved current parking spot")];
-            } else if ([errorCode isEqualToString:@"disabled"]) {
-                [weakSelf showHudMessage:HBStr(@"Vui lòng bật Dịch vụ vị trí", @"Please enable Location Services")];
-            } else {
-                [weakSelf showHudMessage:HBStr(@"Chưa bắt được tín hiệu GPS", @"No GPS signal yet")];
-            }
-        }];
-    }
-}
-
-- (void)onFindParkingNow {
-    NSDictionary *p = [[HBPreferences sharedInstance] savedParkingLocation];
-    [self dismissOverlays];
-    if (p) {
-        [[HBDriverAssist sharedInstance] openParkingDirectionsForLat:[p[@"lat"] doubleValue] lon:[p[@"lon"] doubleValue]];
-    }
-}
-
-- (void)onToggleKeepNativeAppLayout {
-    HBPreferences *prefs = [HBPreferences sharedInstance];
-    prefs.keepNativeAppLayout = !prefs.keepNativeAppLayout;
-    [prefs save];
-    [self dismissOverlays];
-    [self refreshDashboardLayoutAndScenes];
-    [self showHudMessage:prefs.keepNativeAppLayout
-        ? HBStr(@"Bật: Giữ bố cục gốc iPhone (co giãn khít 100%)", @"On: Keep native iPhone layout (stretch 100%)")
-        : HBStr(@"Tắt: App tự dàn trang 1:1 theo ô chia", @"Off: Dynamic 1:1 pane reflow")];
-}
-
-- (void)onResetTripNow {
-    self.tripStartTime = CACurrentMediaTime();
-    [self dismissOverlays];
-    [self refreshClusterDisplay];
-    [self showHudMessage:HBStr(@"Đã đặt lại đồng hồ chuyến đi", @"Trip timer reset")];
+- (void)dockBarDidTapCluster:(HBDockBar *)dockBar {
+    [self resetAutoHideDockTimer];
+    [self onOpenScreenShrinkEditor];
 }
 
 #pragma mark - Live In-Car Screen Shrink Editor
@@ -2617,7 +2563,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     [overlay addSubview:panel];
 
     UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(14, 10, pw - 52, 24)];
-    title.text = HBStr(@"Chia màn hình & Setup gần nhất", @"Split Layouts & Recent Setups");
+    title.text = HBStr(@"LuxACarPlay • Bố cục 3 ô & PiP", @"LuxACarPlay • 3-Pane & PiP");
     title.font = [UIFont boldSystemFontOfSize:14.0];
     title.textColor = [UIColor whiteColor];
     [panel addSubview:title];
@@ -2627,61 +2573,30 @@ static const CGFloat kHBPaneSpacing = 9.0;
     UIScrollView *scroll = [[UIScrollView alloc] initWithFrame:CGRectMake(10, 42, pw - 20, ph - 50)];
     [panel addSubview:scroll];
 
-    NSInteger maxPanes = prefs.effectiveMaxActivePanes;
     CGFloat y = 0;
     NSInteger cols = (scroll.bounds.size.width < 360.0) ? 1 : 2;
     CGFloat colW = (cols == 1) ? scroll.bounds.size.width : ((scroll.bounds.size.width - 8.0) * 0.5);
 
-    // 1. Setup chia màn hình gần nhất
-    NSArray<NSDictionary *> *recents = prefs.recentSetups;
-    if (recents.count > 0) {
-        UILabel *rHdr = [[UILabel alloc] initWithFrame:CGRectMake(4, y, scroll.bounds.size.width - 8, 16)];
-        rHdr.text = HBStr(@"SETUP CHIA MÀN HÌNH GẦN NHẤT", @"RECENT SPLIT SETUPS");
-        rHdr.font = [UIFont boldSystemFontOfSize:10.0];
-        rHdr.textColor = [UIColor colorWithRed:0.38 green:0.65 blue:0.98 alpha:1.0];
-        [scroll addSubview:rHdr];
-        y += 20;
+    // 1. Chuyển nhanh 1 chạm: Chế độ Lái xe (3 ô) <-> Chế độ Giải trí (PiP)
+    UILabel *pHdr = [[UILabel alloc] initWithFrame:CGRectMake(4, y, scroll.bounds.size.width - 8, 16)];
+    pHdr.text = HBStr(@"CHẾ ĐỘ NHANH 1 CHẠM (NHẤN GIỮ DOCK ĐỂ ĐỔI NHANH)", @"QUICK 1-TAP PROFILES (HOLD DOCK TO TOGGLE)");
+    pHdr.font = [UIFont boldSystemFontOfSize:10.0];
+    pHdr.textColor = [UIColor colorWithRed:0.35 green:0.86 blue:0.62 alpha:1.0];
+    [scroll addSubview:pHdr];
+    y += 20;
 
-        NSInteger shown = 0;
-        for (NSInteger i = 0; i < (NSInteger)recents.count; i++) {
-            NSDictionary *item = recents[i];
-            HBLayoutMode lay = (HBLayoutMode)[item[@"layout"] integerValue];
-            if ([HBLayoutEngine paneCountForLayout:lay] > maxPanes) continue;
+    UIButton *driveBtn = [self makeModalActionButton:HBStr(@"🚗  Chế độ Lái xe (3 ô)", @"🚗  Driving (3 Panes)") bg:[UIColor colorWithRed:0.09 green:0.46 blue:0.32 alpha:0.90] frame:CGRectMake(0, y, colW, 42)];
+    [driveBtn addTarget:self action:@selector(onPresetDriveTapped) forControlEvents:UIControlEventTouchUpInside];
+    [scroll addSubview:driveBtn];
 
-            NSInteger pct = (NSInteger)llround([item[@"ratio"] doubleValue] * 100.0);
-            NSString *ratioStr = ([HBLayoutEngine paneCountForLayout:lay] > 1) ? [NSString stringWithFormat:@" (%ld/%ld%%)", (long)pct, (long)(100 - pct)] : @"";
+    CGFloat entX = (cols == 1) ? 0 : (colW + 8);
+    CGFloat entY = (cols == 1) ? (y + 48) : y;
+    UIButton *entBtn = [self makeModalActionButton:HBStr(@"🎬  Giải trí / Chờ xe (PiP)", @"🎬  Entertainment (PiP)") bg:[UIColor colorWithRed:0.32 green:0.22 blue:0.62 alpha:0.90] frame:CGRectMake(entX, entY, colW, 42)];
+    [entBtn addTarget:self action:@selector(onPresetEntertainmentTapped) forControlEvents:UIControlEventTouchUpInside];
+    [scroll addSubview:entBtn];
+    y = entY + 52;
 
-            NSMutableArray *names = [NSMutableArray array];
-            NSArray *apps = item[@"apps"];
-            for (NSInteger k = 0; k < [HBLayoutEngine paneCountForLayout:lay] && k < (NSInteger)apps.count; k++) {
-                NSString *bid = apps[k];
-                if (bid.length > 0) [names addObject:[self displayNameForBundleID:bid]];
-            }
-            NSString *label = [NSString stringWithFormat:@"%@%@\n%@", [HBLayoutEngine displayNameForLayout:lay], ratioStr, names.count ? [names componentsJoinedByString:@" + "] : HBStr(@"Ô trống", @"Empty pane")];
-
-            NSInteger col = shown % cols;
-            NSInteger row = shown / cols;
-            UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
-            b.frame = CGRectMake(col * (colW + 8), y + row * 48, colW, 42);
-            b.tag = 500 + i;
-            b.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
-            HBApplyContinuousCorners(b.layer, 12.0);
-            b.layer.borderWidth = 0.5;
-            b.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.12].CGColor;
-            b.titleLabel.numberOfLines = 2;
-            b.titleLabel.font = [UIFont systemFontOfSize:10.5 weight:UIFontWeightSemibold];
-            b.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
-            b.contentEdgeInsets = UIEdgeInsetsMake(2, 10, 2, 10);
-            [b setTitle:label forState:UIControlStateNormal];
-            [b setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-            [b addTarget:self action:@selector(onRecentSetupTapped:) forControlEvents:UIControlEventTouchUpInside];
-            [scroll addSubview:b];
-            shown++;
-        }
-        y += ((shown + cols - 1) / cols) * 48 + 6;
-    }
-
-    // 2. Chỉ giữ đúng 5 kiểu chia ưu tiên 3 ô & PiP — xóa hoàn toàn các ô/kiểu lặt vặt
+    // 2. Chỉ giữ đúng 5 kiểu chia ưu tiên 3 ô & PiP — không còn các kiểu lặt vặt
     NSArray<NSDictionary *> *sections = @[
         @{
             @"title": HBStr(@"ƯU TIÊN — 3 Ô & HÌNH TRONG HÌNH", @"PRIORITY — 3 PANES & PIP"),
@@ -2746,16 +2661,33 @@ static const CGFloat kHBPaneSpacing = 9.0;
     [self animateModalPopInOverlay:overlay panel:panel];
 }
 
-- (void)onRecentSetupTapped:(UIButton *)sender {
-    NSInteger idx = sender.tag - 500;
+- (void)applyDrivingPreset {
+    [self dismissOverlays];
+    self.expandedPaneIndex = -1;
+    [self ensureSmartDefaultPanesIfEmptyForVisibleCount:3 forceApplyPreset:YES isEntertainment:NO];
+    [self applyLayoutMode:HBLayoutModeTripleTopMain resetRatio:YES];
+    [self showHudMessage:HBStr(@"🚗 Chế độ Lái xe: Bản đồ + Media (3 ô)", @"🚗 Driving Mode: 3 Panes")];
+}
+
+- (void)applyEntertainmentPreset {
+    [self dismissOverlays];
+    self.expandedPaneIndex = -1;
+    [self ensureSmartDefaultPanesIfEmptyForVisibleCount:2 forceApplyPreset:YES isEntertainment:YES];
+    [self applyLayoutMode:HBLayoutModePictureInPicture resetRatio:YES];
+    [self showHudMessage:HBStr(@"🎬 Giải trí: Video lớn + Bản đồ PiP", @"🎬 Entertainment: Video + Map PiP")];
+}
+
+- (void)onPresetDriveTapped { [self applyDrivingPreset]; }
+- (void)onPresetEntertainmentTapped { [self applyEntertainmentPreset]; }
+
+- (void)dockBarDidLongPressLayoutMenu:(HBDockBar *)dockBar {
+    [self resetAutoHideDockTimer];
     HBPreferences *prefs = [HBPreferences sharedInstance];
-    if (idx >= 0 && idx < (NSInteger)prefs.recentSetups.count) {
-        NSDictionary *setup = prefs.recentSetups[idx];
-        [self dismissOverlays];
-        self.expandedPaneIndex = -1;
-        [prefs applyRecentSetup:setup];
-        [self refreshDashboardLayoutAndScenes];
-        [self showHudMessage:HBStr(@"Đã khôi phục setup gần nhất", @"Restored recent setup")];
+    if (prefs.layoutLocked) { [self showHudMessage:HBStr(@"🔒 Đang khóa bố cục", @"🔒 Layout is locked")]; return; }
+    if (prefs.layoutMode == HBLayoutModePictureInPicture) {
+        [self applyDrivingPreset];
+    } else {
+        [self applyEntertainmentPreset];
     }
 }
 

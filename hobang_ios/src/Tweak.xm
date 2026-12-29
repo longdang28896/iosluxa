@@ -32,20 +32,6 @@ static void HBToggleDashboardCallback(CFNotificationCenterRef center,
     });
 }
 
-static void HBPinParkingRequestCallback(CFNotificationCenterRef center,
-                                        void *observer,
-                                        CFStringRef name,
-                                        const void *object,
-                                        CFDictionaryRef userInfo) {
-    dispatch_async(dispatch_get_main_queue(), ^{
-        @try {
-            [[HBDriverAssist sharedInstance] requestOneShotParkingPinWithCompletion:nil];
-        } @catch (NSException *e) {
-            NSLog(@"[HoBang] pin parking request error: %@", e);
-        }
-    });
-}
-
 @implementation HBCarPlayMonitor
 
 + (instancetype)sharedInstance {
@@ -180,15 +166,6 @@ static void HBPinParkingRequestCallback(CFNotificationCenterRef center,
             (__bridge const void *)self,
             HBToggleDashboardCallback,
             (__bridge CFStringRef)kHBToggleDashboardNotification,
-            NULL,
-            CFNotificationSuspensionBehaviorDeliverImmediately
-        );
-
-        CFNotificationCenterAddObserver(
-            CFNotificationCenterGetDarwinNotifyCenter(),
-            (__bridge const void *)self,
-            HBPinParkingRequestCallback,
-            (__bridge CFStringRef)kHBPinParkingRequestNotification,
             NULL,
             CFNotificationSuspensionBehaviorDeliverImmediately
         );

@@ -514,7 +514,9 @@ body {
   transition: background 0.16s ease, transform 0.16s ease;
 }
 .pane-mini-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.pane-mini-btn.swap-btn, .pane-mini-btn.expanded-btn { background: rgba(56, 189, 248, 0.24); color: #38bdf8; }
 .cp-dashboard.theme-light .pane-mini-btn { background: rgba(15, 23, 42, 0.08); color: #0f172a; }
+.cp-dashboard.theme-light .pane-mini-btn.swap-btn, .cp-dashboard.theme-light .pane-mini-btn.expanded-btn { background: rgba(37, 99, 235, 0.16); color: #1d4ed8; }
 .pane-body { width: 100%; height: 100%; position: relative; overflow: hidden; }
 
 /* Floating Compact PiP Pill Toolbar */
@@ -607,6 +609,7 @@ body {
   background: linear-gradient(150deg, #0d1b36 0%, #091224 58%, #070d1a 100%);
   color: #f8fafc;
 }
+.cp-dashboard:not(.headers-hidden) .sim-media-widget { padding-top: 40px; }
 .cp-dashboard.theme-light .sim-media-widget,
 .cp-dashboard.theme-light .sim-spotify {
   background: linear-gradient(150deg, #e7effa 0%, #d5e3f6 100%);
@@ -628,11 +631,13 @@ body {
   box-shadow: 0 10px 22px rgba(37, 99, 235, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 .mw-meta { min-width: 0; flex: 1; }
+.mw-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 3px; }
 .mw-badge {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 9px; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
-  color: #38bdf8; margin-bottom: 3px;
+  color: #34d399;
 }
+.mw-clock { font-size: 10px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.78; }
 .mw-title { font-weight: 800; font-size: 14px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mw-artist { font-size: 11px; opacity: 0.76; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mw-progress-wrap { display: flex; flex-direction: column; gap: 4px; }
