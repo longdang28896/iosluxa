@@ -21,14 +21,19 @@
   let simMediaPlaying = true;
   let simTrackIndex = 0;
 
-  // 5 curated layout modes specifically designed for Lux A2.0 16:9 horizontal CarPlay viewport
+  // Curated layout modes matching HBTypes.h enum IDs for Lux A2.0 Full Portrait (768x786) & Widescreen
   const LAYOUT_MODES = [
+    { id: 4, name: "1 Chính Trên + 2 Phụ Dưới", desc: "Khớp bố cục CarPlay zin Lux A2.0", panes: 3, defaultPrimary: 0.54 },
+    { id: 2, name: "Chia Trên / Dưới", desc: "2 ô ngang 2:1 (Maps + YouTube)", panes: 2, defaultPrimary: 0.54 },
+    { id: 6, name: "Chính + PiP nổi", desc: "Nền 100% + ô PiP kéo góc", panes: 2, defaultPrimary: 1.0 },
     { id: 0, name: "Toàn màn hình", desc: "1 ô rộng 100%", panes: 1, defaultPrimary: 1.0 },
-    { id: 1, name: "Chia đôi Trái | Phải", desc: "2 ô kéo tự do", panes: 2, defaultPrimary: 0.60 },
-    { id: 2, name: "Chính + PiP nổi", desc: "Nền 100% + ô PiP kéo góc", panes: 2, defaultPrimary: 1.0 },
-    { id: 3, name: "1 Chính + 2 Phụ phải", desc: "Trái chính, phải chia đôi", panes: 3, defaultPrimary: 0.58 },
-    { id: 4, name: "3 Cột song song", desc: "3 cột đứng cao full 432px", panes: 3, defaultPrimary: 0.40 }
+    { id: 1, name: "Chia đôi Trái | Phải", desc: "2 cột đứng kéo tự do", panes: 2, defaultPrimary: 0.56 },
+    { id: 3, name: "1 Chính Trái + 2 Phụ Phải", desc: "Trái chính, phải chia đôi", panes: 3, defaultPrimary: 0.58 }
   ];
+
+  function getLayoutModeSpec(id) {
+    return LAYOUT_MODES.find((m) => m.id === id) || LAYOUT_MODES[0];
+  }
 
   const PIP_SIZE_PRESETS = [
     { id: 0, label: "S", wRatio: 0.28, hRatio: 0.36, minW: 170, minH: 125 },
@@ -45,22 +50,22 @@
   const DEFAULT_STATE = {
     tweakName: "LuxACarPlay",
     packageId: "com.luxa.carplay",
-    authorName: "LuxA Owner",
-    version: "2.0.0",
+    authorName: "longdang28896",
+    version: "1.6.0",
 
-    carResolution: "768x432",
+    carResolution: "768x786",
     zoomMode: "fit",
     showRuler: false,
     showKeyboard: false,
     minimized: false,
 
-    layoutMode: 1, // Clean straight rounded Split
-    primarySplitRatio: 0.58,
+    layoutMode: 4, // 1 Chính Trên + 2 Phụ Dưới (chuẩn CarPlay Full Dọc Lux A2.0)
+    primarySplitRatio: 0.54,
     secondarySplitRatio: 0.50,
     pipCorner: 3, // 0: TL, 1: TR, 2: BL, 3: BR
     pipSizePreset: 1, // 0: S, 1: M, 2: L
 
-    paneApps: ["vn.vietmap.live", "com.hobang.mediawidget", "com.google.ios.youtube"],
+    paneApps: ["vn.vietmap.live", "com.google.ios.youtube", "com.hobang.mediawidget"],
     keepNativeAppLayout: false,
     showPaneHeaders: true,
     autoFadeHeaders: true,
@@ -71,7 +76,7 @@
     themeMode: 1, // 1: Dark, 2: Light
     uiScaleSize: 1,
     showDockBar: true,
-    dockPosition: 0, // 0: Left, 1: Bottom, 2: Right
+    dockPosition: 1, // 0: Left, 1: Bottom (giống CarPlay zin), 2: Right
     dockTransparent: true,
     autoHideDock: false,
     dockRevealed: true,
@@ -84,8 +89,8 @@
     shrinkLeft: 0,
     shrinkRight: 0,
 
-    acLeftTemp: 22,
-    acRightTemp: 22,
+    acLeftTemp: 21,
+    acRightTemp: 21,
     acFan: 3
   };
 
@@ -95,7 +100,7 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem("luxa_carplay_sim_v6");
+      const raw = localStorage.getItem("luxa_carplay_sim_v7");
       if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
     } catch (_) {}
     return { ...DEFAULT_STATE };
@@ -103,7 +108,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem("luxa_carplay_sim_v6", JSON.stringify(state));
+      localStorage.setItem("luxa_carplay_sim_v7", JSON.stringify(state));
     } catch (_) {}
   }
 
@@ -170,17 +175,12 @@
         break;
       }
 
-      case 2: { // Main + Floating PiP
-        panes.push({ x: x0, y: y0, w: innerW, h: innerH, isPip: false });
-        const preset = PIP_SIZE_PRESETS[state.pipSizePreset] || PIP_SIZE_PRESETS[1];
-        const pipW = Math.round(clamp(innerW * preset.wRatio, preset.minW, innerW * 0.56));
-        const pipH = Math.round(clamp(innerH * preset.hRatio, preset.minH, innerH * 0.65));
-        const margin = 12;
-        const isRight = state.pipCorner === 1 || state.pipCorner === 3;
-        const isBottom = state.pipCorner === 2 || state.pipCorner === 3;
-        const px = isRight ? x0 + innerW - pipW - margin : x0 + margin;
-        const py = isBottom ? y0 + innerH - pipH - margin : y0 + margin;
-        panes.push({ x: px, y: py, w: pipW, h: pipH, isPip: true });
+      case 2: { // Split Top / Bottom (ideal for 768x786 portrait Lux A2.0)
+        const h1 = Math.round((innerH - gap) * pRatio);
+        const h2 = innerH - gap - h1;
+        panes.push({ x: x0, y: y0, w: innerW, h: h1, isPip: false });
+        panes.push({ x: x0, y: y0 + h1 + gap, w: innerW, h: h2, isPip: false });
+        primaryDivider = { orientation: "horizontal", x: x0, y: y0 + h1 - 3, w: innerW, h: 16 };
         break;
       }
 
@@ -197,16 +197,30 @@
         break;
       }
 
-      case 4: { // 3 Columns Widescreen
-        const w1 = Math.round((innerW - gap * 2) * pRatio);
-        const remW = innerW - gap * 2 - w1;
-        const w2 = Math.round(remW * sRatio);
-        const w3 = remW - w2;
-        panes.push({ x: x0, y: y0, w: w1, h: innerH, isPip: false });
-        panes.push({ x: x0 + w1 + gap, y: y0, w: w2, h: innerH, isPip: false });
-        panes.push({ x: x0 + w1 + gap + w2 + gap, y: y0, w: w3, h: innerH, isPip: false });
-        primaryDivider = { orientation: "vertical", x: x0 + w1 - 3, y: y0, w: 16, h: innerH };
-        secondaryDivider = { orientation: "vertical", x: x0 + w1 + gap + w2 - 3, y: y0, w: 16, h: innerH };
+      case 4: { // 1 Main Top + 2 Side-by-Side Bottom (exact zin CarPlay Dashboard layout)
+        const hTop = Math.round((innerH - gap) * pRatio);
+        const hBot = innerH - gap - hTop;
+        const wBotLeft = Math.round((innerW - gap) * sRatio);
+        const wBotRight = innerW - gap - wBotLeft;
+        panes.push({ x: x0, y: y0, w: innerW, h: hTop, isPip: false });
+        panes.push({ x: x0, y: y0 + hTop + gap, w: wBotLeft, h: hBot, isPip: false });
+        panes.push({ x: x0 + wBotLeft + gap, y: y0 + hTop + gap, w: wBotRight, h: hBot, isPip: false });
+        primaryDivider = { orientation: "horizontal", x: x0, y: y0 + hTop - 3, w: innerW, h: 16 };
+        secondaryDivider = { orientation: "vertical", x: x0 + wBotLeft - 3, y: y0 + hTop + gap, w: 16, h: hBot };
+        break;
+      }
+
+      case 6: { // Main + Floating PiP
+        panes.push({ x: x0, y: y0, w: innerW, h: innerH, isPip: false });
+        const preset = PIP_SIZE_PRESETS[state.pipSizePreset] || PIP_SIZE_PRESETS[1];
+        const pipW = Math.round(clamp(innerW * preset.wRatio, preset.minW, innerW * 0.56));
+        const pipH = Math.round(clamp(innerH * preset.hRatio, preset.minH, innerH * 0.65));
+        const margin = 12;
+        const isRight = state.pipCorner === 1 || state.pipCorner === 3;
+        const isBottom = state.pipCorner === 2 || state.pipCorner === 3;
+        const px = isRight ? x0 + innerW - pipW - margin : x0 + margin;
+        const py = isBottom ? y0 + innerH - pipH - margin : y0 + margin;
+        panes.push({ x: px, y: py, w: pipW, h: pipH, isPip: true });
         break;
       }
     }
@@ -405,7 +419,7 @@
     let wsW = dashW;
     let wsH = dashH;
     if (dockVisible) {
-      if (state.dockPosition === 1) wsH -= 52;
+      if (state.dockPosition === 1) wsH -= 54;
       else wsW -= 56;
     }
 
@@ -544,7 +558,7 @@
       `CarPlay: ${res.width}×${res.height} | WS: ${wsW}×${wsH}`;
 
     const acWarn = document.getElementById("rulerAcWarning");
-    const bottomClearanceRisk = state.dockPosition === 1 && state.showDockBar && (!state.screenShrinkEnabled || state.shrinkBottom < 2);
+    const bottomClearanceRisk = res.height < 600 && state.dockPosition === 1 && state.showDockBar && (!state.screenShrinkEnabled || state.shrinkBottom < 2);
     acWarn.classList.toggle("hidden", !bottomClearanceRisk);
 
     // Keyboard overlay
@@ -552,6 +566,7 @@
     kb.classList.toggle("hidden", !state.showKeyboard);
     kb.style.left = dockVisible && state.dockPosition === 0 ? "56px" : "0px";
     kb.style.right = dockVisible && state.dockPosition === 2 ? "56px" : "0px";
+    kb.style.bottom = dockVisible && state.dockPosition === 1 ? "58px" : "8px";
 
     renderInspector(res, dashW, dashH, wsW, wsH, layout.panes);
   }
@@ -594,12 +609,15 @@
         const dy = (ev.clientY - startY) / scale;
 
         if (which === "primary") {
-          state.primarySplitRatio = clamp(initPrimary + dx / layout.innerW, 0.25, 0.78);
+          if (state.layoutMode === 2 || state.layoutMode === 4) {
+            state.primarySplitRatio = clamp(initPrimary + dy / layout.innerH, 0.25, 0.78);
+          } else {
+            state.primarySplitRatio = clamp(initPrimary + dx / layout.innerW, 0.25, 0.78);
+          }
         } else if (state.layoutMode === 3) {
           state.secondarySplitRatio = clamp(initSecondary + dy / layout.innerH, 0.25, 0.75);
         } else if (state.layoutMode === 4) {
-          const remW = layout.innerW * (1 - state.primarySplitRatio);
-          state.secondarySplitRatio = clamp(initSecondary + dx / Math.max(120, remW), 0.25, 0.75);
+          state.secondarySplitRatio = clamp(initSecondary + dx / layout.innerW, 0.25, 0.75);
         }
         renderCarPlayScreen();
         document.querySelectorAll(".hb-pane").forEach((p) => p.classList.add("no-anim"));
@@ -622,7 +640,7 @@
     el.addEventListener("dblclick", () => {
       if (state.layoutLocked) return;
       if (which === "primary") {
-        state.primarySplitRatio = LAYOUT_MODES[state.layoutMode].defaultPrimary;
+        state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;
       } else {
         state.secondarySplitRatio = 0.5;
       }
@@ -731,12 +749,15 @@
       return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="23" height="24" rx="5" fill="${fillA}" stroke="${stroke}"/><rect x="27" y="1" width="18" height="24" rx="5" fill="${fillB}" stroke="${stroke}"/></svg>`;
     }
     if (modeId === 2) {
-      return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="44" height="24" rx="6" fill="${fillA}" stroke="${stroke}"/><rect x="25" y="11" width="17" height="12" rx="4" fill="rgba(56,189,248,0.65)" stroke="#fff" stroke-width="0.9"/></svg>`;
+      return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="44" height="12" rx="4" fill="${fillA}" stroke="${stroke}"/><rect x="1" y="15" width="44" height="10" rx="4" fill="${fillB}" stroke="${stroke}"/></svg>`;
     }
     if (modeId === 3) {
       return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="23" height="24" rx="5" fill="${fillA}" stroke="${stroke}"/><rect x="27" y="1" width="18" height="10.5" rx="4" fill="${fillB}" stroke="${stroke}"/><rect x="27" y="14.5" width="18" height="10.5" rx="4" fill="${fillB}" stroke="${stroke}"/></svg>`;
     }
-    return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="14" height="24" rx="4" fill="${fillA}" stroke="${stroke}"/><rect x="17" y="1" width="13" height="24" rx="4" fill="${fillB}" stroke="${stroke}"/><rect x="32" y="1" width="13" height="24" rx="4" fill="${fillB}" stroke="${stroke}"/></svg>`;
+    if (modeId === 4) {
+      return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="44" height="12" rx="4" fill="${fillA}" stroke="${stroke}"/><rect x="1" y="15" width="21" height="10" rx="4" fill="${fillB}" stroke="${stroke}"/><rect x="24" y="15" width="21" height="10" rx="4" fill="${fillB}" stroke="${stroke}"/></svg>`;
+    }
+    return `<svg width="46" height="26" viewBox="0 0 46 26"><rect x="1" y="1" width="44" height="24" rx="6" fill="${fillA}" stroke="${stroke}"/><rect x="25" y="11" width="17" height="12" rx="4" fill="rgba(56,189,248,0.65)" stroke="#fff" stroke-width="0.9"/></svg>`;
   }
 
   function openLayoutModal() {
@@ -764,7 +785,7 @@
     modal.querySelectorAll("[data-mode]").forEach((b) => {
       b.onclick = () => {
         state.layoutMode = Number(b.dataset.mode);
-        state.primarySplitRatio = LAYOUT_MODES[state.layoutMode].defaultPrimary;
+        state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;
         state.secondarySplitRatio = 0.5;
         backdrop.classList.add("hidden");
         saveState();
@@ -785,7 +806,7 @@
     grid.querySelectorAll("[data-lmode]").forEach((btn) => {
       btn.onclick = () => {
         state.layoutMode = Number(btn.dataset.lmode);
-        state.primarySplitRatio = LAYOUT_MODES[state.layoutMode].defaultPrimary;
+        state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;
         state.secondarySplitRatio = 0.5;
         saveState();
         renderAll();
@@ -793,7 +814,7 @@
     });
 
     // PiP Card visibility
-    document.getElementById("pipControlCard").classList.toggle("hidden", state.layoutMode !== 2);
+    document.getElementById("pipControlCard").classList.toggle("hidden", state.layoutMode !== 6);
     document.querySelectorAll("#pipCornerSeg button").forEach((b) => {
       b.classList.toggle("active", Number(b.dataset.corner) === state.pipCorner);
     });
@@ -802,11 +823,11 @@
     });
 
     // Pane assignments
-    const paneCount = LAYOUT_MODES[state.layoutMode].panes;
+    const paneCount = getLayoutModeSpec(state.layoutMode).panes;
     const assignList = document.getElementById("paneAssignList");
     assignList.innerHTML = "";
     for (let i = 0; i < paneCount; i++) {
-      const label = state.layoutMode === 2 && i === 1 ? "Ô 2 (Cửa sổ PiP)" : `Ô ${i + 1}`;
+      const label = state.layoutMode === 6 && i === 1 ? "Ô 2 (Cửa sổ PiP)" : `Ô ${i + 1}`;
       const row = document.createElement("div");
       row.className = "pane-assign-item";
       row.innerHTML = `
@@ -900,8 +921,8 @@
         warnings.push(`Ô ${i + 1} chiều cao thấp (${p.h}px) — cân nhắc tắt thanh tiêu đề ô hoặc đổi Dock sang cạnh trái.`);
       }
     });
-    if (state.dockPosition === 1 && state.showDockBar) {
-      warnings.push(`Dock đang ở cạnh dưới: chiếm ${48}px chiều cao quý giá của vùng CarPlay 16:9 và nằm sát cụm điều hòa Lux A2.0.`);
+    if (state.dockPosition === 1 && state.showDockBar && res.height < 600) {
+      warnings.push(`Dock đang ở cạnh dưới trên khung 16:9: chiếm 54px chiều cao và nằm sát cụm điều hòa — khuyên dùng Dock Trái cho màn 16:9.`);
     }
 
     document.getElementById("geometryWarnings").innerHTML = warnings.length
@@ -1083,7 +1104,7 @@
     });
     document.getElementById("btnSwapPip").onclick = swapMainAndPip;
     document.getElementById("btnResetSplit").onclick = () => {
-      state.primarySplitRatio = LAYOUT_MODES[state.layoutMode].defaultPrimary;
+      state.primarySplitRatio = getLayoutModeSpec(state.layoutMode).defaultPrimary;
       state.secondarySplitRatio = 0.5;
       saveState();
       renderAll();

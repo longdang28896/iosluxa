@@ -185,7 +185,7 @@
 			<key>cell</key>
 			<string>PSLinkListCell</string>
 			<key>default</key>
-			<integer>1</integer>
+			<integer>2</integer>
 			<key>defaults</key>
 			<string>com.hobang.carplay.prefs</string>
 			<key>detail</key>
@@ -457,7 +457,7 @@
 			<key>cell</key>
 			<string>PSLinkListCell</string>
 			<key>default</key>
-			<integer>0</integer>
+			<integer>1</integer>
 			<key>defaults</key>
 			<string>com.hobang.carplay.prefs</string>
 			<key>detail</key>
@@ -468,8 +468,8 @@
 			<string>Vị trí thanh Dock</string>
 			<key>validTitles</key>
 			<array>
-				<string>Cạnh trái (Khuyên dùng)</string>
-				<string>Cạnh dưới</string>
+				<string>Cạnh trái (Màn 16:9 ngang)</string>
+				<string>Cạnh dưới (Khuyên dùng Lux A2.0 Dọc)</string>
 				<string>Cạnh phải</string>
 			</array>
 			<key>validValues</key>

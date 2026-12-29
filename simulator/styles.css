@@ -369,9 +369,12 @@ body {
   width: 48px; height: calc(100% - 16px); margin: 8px 8px 8px 0; border-radius: 20px;
 }
 .cp-dashboard.dock-pos-1 .hb-dock {
-  width: calc(100% - 16px); height: 44px; margin: 0 8px 8px 8px; border-radius: 22px;
-  flex-direction: row; padding: 4px 12px;
+  width: calc(100% - 16px); height: 46px; margin: 0 8px 8px 8px; border-radius: 20px;
+  flex-direction: row; padding: 5px 14px;
 }
+.cp-dashboard.dock-pos-1 .dock-recents { gap: 8px; }
+.cp-dashboard.dock-pos-1 .dock-actions { gap: 6px; }
+.cp-dashboard.dock-pos-1 .dock-btn { width: 34px; height: 32px; }
 .hb-dock.solid { background: rgba(16, 22, 34, 0.96); backdrop-filter: none; }
 .cp-dashboard.theme-light .hb-dock.solid { background: #ffffff; }
 .hb-dock.hidden-dock { display: none; }

@@ -150,18 +150,18 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
     _enabled = [[self val:kHBPrefEnabled inDict:dict def:@YES] boolValue];
     _autoLaunchOnCarPlay = [[self val:kHBPrefAutoLaunch inDict:dict def:@YES] boolValue];
 
-    NSInteger rawLayout = [[self val:kHBPrefLayoutMode inDict:dict def:@(HBLayoutModeSplitHorizontal)] integerValue];
-    if (rawLayout < 0 || rawLayout > HBLayoutModeTripleBottomMain) rawLayout = HBLayoutModeSplitHorizontal;
+    NSInteger rawLayout = [[self val:kHBPrefLayoutMode inDict:dict def:@(HBLayoutModeSplitTopBottom)] integerValue];
+    if (rawLayout < 0 || rawLayout > HBLayoutModeTripleBottomMain) rawLayout = HBLayoutModeSplitTopBottom;
     _layoutMode = (HBLayoutMode)rawLayout;
 
-    _primarySplitRatio = MIN(0.80, MAX(0.20, [[self val:kHBPrefPrimaryRatio inDict:dict def:@(0.62)] doubleValue]));
+    _primarySplitRatio = MIN(0.80, MAX(0.20, [[self val:kHBPrefPrimaryRatio inDict:dict def:@(0.54)] doubleValue]));
     _secondarySplitRatio = MIN(0.80, MAX(0.20, [[self val:kHBPrefSecondaryRatio inDict:dict def:@(0.50)] doubleValue]));
     _lowRAMSetting = (HBLowRAMSetting)[[self val:kHBPrefLowRAMMode inDict:dict def:@(HBLowRAMAuto)] integerValue];
 
     NSInteger defMax = (_deviceRAMMB <= 2300) ? 2 : 4;
     _maxActivePanes = MIN(4, MAX(1, [[self val:kHBPrefMaxActivePanes inDict:dict def:@(defMax)] integerValue]));
     _showPaneHeaders = [[self val:kHBPrefShowPaneHeaders inDict:dict def:@YES] boolValue];
-    _dockPosition = (HBDockPosition)[[self val:kHBPrefDockPosition inDict:dict def:@(HBDockPositionLeft)] integerValue];
+    _dockPosition = (HBDockPosition)[[self val:kHBPrefDockPosition inDict:dict def:@(HBDockPositionBottom)] integerValue];
     _allowAllAppsOnCarPlay = [[self val:kHBPrefAllowAllCarPlay inDict:dict def:@NO] boolValue];
     _themeMode = (HBThemeMode)[[self val:kHBPrefThemeMode inDict:dict def:@(HBThemeModeAuto)] integerValue];
     _uiScaleSize = (HBUiScaleSize)[[self val:kHBPrefUiScale inDict:dict def:@(HBUiScaleStandard)] integerValue];

@@ -1104,7 +1104,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     CGFloat mult = prefs.uiScaleMultiplier;
     // Dock nổi dạng viên thuốc kính mờ tối giản chuẩn CarPlay, chừa lề 8pt mềm mại
     CGFloat dockW = floor(46.0 * mult);
-    CGFloat dockH = floor(38.0 * mult);
+    CGFloat dockH = floor(42.0 * mult);
     CGFloat dockMargin = fullScreen ? 0.0 : 8.0;
 
     BOOL showDock = prefs.showDockBar;
@@ -2694,13 +2694,13 @@ static const CGFloat kHBPaneSpacing = 9.0;
     // 2. Bố cục chuẩn VinFast Lux A2.0 (nổi bật hàng đầu) + các bố cục mở rộng (giữ đủ 10 kiểu)
     NSArray<NSDictionary *> *sections = @[
         @{
-            @"title": HBStr(@"CHUẨN VINFAST LUX A2.0 (KHUYÊN DÙNG)", @"VINFAST LUX A2.0 CURATED"),
-            @"modes": @[@(HBLayoutModeSingleFull), @(HBLayoutModeSplitHorizontal), @(HBLayoutModePictureInPicture), @(HBLayoutModeTripleLeftMain)],
+            @"title": HBStr(@"CHUẨN VINFAST LUX A2.0 FULL DỌC (KHUYÊN DÙNG)", @"VINFAST LUX A2.0 PORTRAIT CURATED"),
+            @"modes": @[@(HBLayoutModeSplitTopBottom), @(HBLayoutModeTripleTopMain), @(HBLayoutModePictureInPicture), @(HBLayoutModeSingleFull)],
             @"featured": @YES
         },
         @{
             @"title": HBStr(@"CÁC KIỂU CHIA KHÁC", @"OTHER LAYOUTS"),
-            @"modes": @[@(HBLayoutModeSplitTopBottom), @(HBLayoutModeTripleTopMain), @(HBLayoutModeQuadGrid), @(HBLayoutModeTripleColumns), @(HBLayoutModeTripleRightMain), @(HBLayoutModeTripleBottomMain)],
+            @"modes": @[@(HBLayoutModeSplitHorizontal), @(HBLayoutModeTripleLeftMain), @(HBLayoutModeQuadGrid), @(HBLayoutModeTripleColumns), @(HBLayoutModeTripleRightMain), @(HBLayoutModeTripleBottomMain)],
             @"featured": @NO
         }
     ];

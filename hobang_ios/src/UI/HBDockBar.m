@@ -357,9 +357,9 @@
         _batteryLabel.frame = CGRectZero;
         _tripLabel.frame = CGRectZero;
 
-        CGFloat toolW = 28.0;
+        CGFloat toolW = 32.0;
         CGFloat toolH = h - 8.0;
-        CGFloat rightX = w - 5.0;
+        CGFloat rightX = w - 6.0;
         for (NSInteger i = (NSInteger)bottomTools.count - 1; i >= 0; i--) {
             rightX -= toolW;
             bottomTools[i].frame = CGRectMake(rightX, 4.0, toolW, toolH);
@@ -367,16 +367,16 @@
         }
 
         // 3 ứng dụng gần nhất nằm giữa Dock ngang
-        CGFloat leftStart = _clusterControl.hidden ? 6.0 : (clusterW + 8.0);
+        CGFloat leftStart = _clusterControl.hidden ? 8.0 : (clusterW + 10.0);
         CGFloat midW = MAX(0.0, rightX - leftStart);
-        CGFloat appSz = MIN(toolH, 29.0);
-        CGFloat totalAppsW = visibleRecents.count * appSz + MAX(0, (NSInteger)visibleRecents.count - 1) * 7.0;
+        CGFloat appSz = MIN(toolH, 32.0);
+        CGFloat totalAppsW = visibleRecents.count * appSz + MAX(0, (NSInteger)visibleRecents.count - 1) * 9.0;
         CGFloat curX = leftStart + MAX(0.0, (midW - totalAppsW) * 0.5);
         for (UIButton *b in visibleRecents) {
             b.frame = CGRectMake(curX, (h - appSz) * 0.5, appSz, appSz);
             UIView *dot = self.activeDotViews[b.tag];
             dot.frame = CGRectMake(curX + (appSz - 12.0) * 0.5, h - 3.5, 12.0, 2.5);
-            curX += appSz + 7.0;
+            curX += appSz + 9.0;
         }
         _ramBadge.frame = CGRectZero;
     } else {
