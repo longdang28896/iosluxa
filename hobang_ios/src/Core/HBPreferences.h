@@ -32,6 +32,7 @@ extern NSNotificationName const HBPreferencesDidChangeNotification;
 @property (nonatomic, strong) UIColor *amber;
 + (instancetype)paletteForLight:(BOOL)isLight;
 + (UIImage *)mediaWidgetIconImage;
++ (UIImage *)clockWidgetIconImage;
 @end
 
 @interface HBPreferences : NSObject

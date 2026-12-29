@@ -940,6 +940,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
 - (void)setMinimized:(BOOL)minimized {
     self.isMinimized = minimized;
+    for (HBPaneView *p in self.paneViews) {
+        [p setClockPaused:minimized];
+    }
     if ([self.overlayWindow isKindOfClass:[HBDashboardWindow class]]) {
         ((HBDashboardWindow *)self.overlayWindow).minimizedMode = minimized;
     }
@@ -1232,12 +1235,14 @@ static const CGFloat kHBPaneSpacing = 9.0;
                 pane.frame = targetFrame;
             }
             [pane layoutIfNeeded];
-            if (pane.currentBundleID.length > 0 && ![pane.currentBundleID isEqualToString:kHBMediaWidgetBundleID]) {
+            BOOL isWidget = ([pane.currentBundleID isEqualToString:kHBMediaWidgetBundleID] || [pane.currentBundleID isEqualToString:kHBClockWidgetBundleID]);
+            if (pane.currentBundleID.length > 0 && !isWidget) {
                 [[HBSceneHostManager sharedInstance] updateFrame:[pane sceneHostingFrame] scale:sc forBundleID:pane.currentBundleID];
             }
         } else {
             pane.hidden = YES;
-            if (pane.currentBundleID.length > 0 && ![pane.currentBundleID isEqualToString:kHBMediaWidgetBundleID]) {
+            BOOL isWidget = ([pane.currentBundleID isEqualToString:kHBMediaWidgetBundleID] || [pane.currentBundleID isEqualToString:kHBClockWidgetBundleID]);
+            if (pane.currentBundleID.length > 0 && !isWidget) {
                 BOOL stillAssignedToVisiblePane = NO;
                 for (NSInteger v = 0; v < visibleCount; v++) {
                     NSString *assignedBid = [prefs bundleIDForPaneIndex:v];
@@ -1435,7 +1440,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
 - (BOOL)isBundleIDInstalled:(NSString *)bid {
     if (bid.length == 0) return NO;
-    if ([bid isEqualToString:kHBMediaWidgetBundleID]) return YES;
+    if ([bid isEqualToString:kHBMediaWidgetBundleID] || [bid isEqualToString:kHBClockWidgetBundleID]) return YES;
     @try {
         Class wsCls = objc_getClass("LSApplicationWorkspace");
         SEL defSel = NSSelectorFromString(@"defaultWorkspace");
@@ -1468,7 +1473,8 @@ static const CGFloat kHBPaneSpacing = 9.0;
         if (anyAssigned) return;
     }
 
-    NSString *bestMap = [self firstInstalledBundleIDFromCandidates:@[@"vn.vietmap.live", @"com.vietmap.live", @"com.google.Maps", @"com.waze.iphone", @"com.apple.Maps"] excluding:nil];
+    // Ưu tiên Google Maps (App Store) làm bản đồ mặc định số 1 theo yêu cầu Louhoang288
+    NSString *bestMap = [self firstInstalledBundleIDFromCandidates:@[@"com.google.Maps", @"vn.vietmap.live", @"com.vietmap.live", @"com.waze.iphone", @"com.apple.Maps"] excluding:nil];
     if (bestMap.length == 0 && prefs.enabledApps.count > 0) bestMap = prefs.enabledApps.firstObject;
 
     NSString *bestVideo = [self firstInstalledBundleIDFromCandidates:@[@"com.google.ios.youtube", @"com.zing.mp3", @"com.spotify.client", @"com.apple.Music"] excluding:bestMap];
@@ -1484,15 +1490,15 @@ static const CGFloat kHBPaneSpacing = 9.0;
         } else {
             [prefs setBundleID:kHBMediaWidgetBundleID forPaneIndex:1];
         }
-        if (visibleCount >= 3) [prefs setBundleID:kHBMediaWidgetBundleID forPaneIndex:2];
+        if (visibleCount >= 3) [prefs setBundleID:kHBClockWidgetBundleID forPaneIndex:2];
         return;
     }
 
     if (bestMap.length > 0) [prefs setBundleID:bestMap forPaneIndex:0];
     if (visibleCount >= 2 && bestVideo.length > 0) [prefs setBundleID:bestVideo forPaneIndex:1];
     if (visibleCount >= 3) {
-        // Giữ 0 MB RAM cho ô phụ thứ 3 bằng Thẻ Nhạc Media (tối ưu iPhone 7 2GB RAM)
-        [prefs setBundleID:kHBMediaWidgetBundleID forPaneIndex:2];
+        // Ô 3 mặc định là Đồng hồ Chronograph 2 Mặt Phụ (~0 MB RAM cho iPhone 7)
+        [prefs setBundleID:kHBClockWidgetBundleID forPaneIndex:2];
     }
 }
 
@@ -1526,6 +1532,9 @@ static const CGFloat kHBPaneSpacing = 9.0;
 - (NSString *)displayNameForBundleID:(NSString *)bid {
     if ([bid isEqualToString:kHBMediaWidgetBundleID]) {
         return HBStr(@"Thẻ Nhạc Media", @"Media Widget");
+    }
+    if ([bid isEqualToString:kHBClockWidgetBundleID]) {
+        return HBStr(@"Đồng hồ Chrono", @"Chronograph Clock");
     }
     Class cls = objc_getClass("LSApplicationProxy");
     if (cls && [cls respondsToSelector:@selector(applicationProxyForIdentifier:)]) {
@@ -1566,8 +1575,10 @@ static const CGFloat kHBPaneSpacing = 9.0;
     if (bundleID.length == 0 || !pane) return;
     [self recordRecentAppBundleID:bundleID];
 
-    if ([bundleID isEqualToString:kHBMediaWidgetBundleID]) {
-        if (pane.currentBundleID.length > 0 && ![pane.currentBundleID isEqualToString:kHBMediaWidgetBundleID]) {
+    BOOL isTargetWidget = ([bundleID isEqualToString:kHBMediaWidgetBundleID] || [bundleID isEqualToString:kHBClockWidgetBundleID]);
+    if (isTargetWidget) {
+        BOOL curIsWidget = ([pane.currentBundleID isEqualToString:kHBMediaWidgetBundleID] || [pane.currentBundleID isEqualToString:kHBClockWidgetBundleID]);
+        if (pane.currentBundleID.length > 0 && !curIsWidget) {
             [[HBSceneHostManager sharedInstance] detachAppWithBundleID:pane.currentBundleID suspendProcess:[HBPreferences sharedInstance].isLowRAMOptimizationActive];
         }
         for (HBPaneView *other in self.paneViews) {
@@ -1576,11 +1587,13 @@ static const CGFloat kHBPaneSpacing = 9.0;
                 [[HBPreferences sharedInstance] setBundleID:nil forPaneIndex:other.paneIndex];
             }
         }
-        [pane setAssignedBundleID:bundleID displayName:HBStr(@"Thẻ Nhạc Media", @"Media Widget")];
+        [pane setAssignedBundleID:bundleID displayName:[self displayNameForBundleID:bundleID]];
         [pane setStatusMessage:nil];
         [pane setLoading:NO];
         [self updateDockActiveIndicators];
-        [self refreshMediaWidgetPanes];
+        if ([bundleID isEqualToString:kHBMediaWidgetBundleID]) {
+            [self refreshMediaWidgetPanes];
+        }
         return;
     }
 
@@ -2129,7 +2142,8 @@ static const CGFloat kHBPaneSpacing = 9.0;
 }
 
 - (void)paneViewDidRequestCloseApp:(HBPaneView *)paneView {
-    if (paneView.currentBundleID.length > 0 && ![paneView.currentBundleID isEqualToString:kHBMediaWidgetBundleID]) {
+    BOOL isWidget = ([paneView.currentBundleID isEqualToString:kHBMediaWidgetBundleID] || [paneView.currentBundleID isEqualToString:kHBClockWidgetBundleID]);
+    if (paneView.currentBundleID.length > 0 && !isWidget) {
         [[HBSceneHostManager sharedInstance] detachAppWithBundleID:paneView.currentBundleID suspendProcess:YES];
     }
     [[HBPreferences sharedInstance] setBundleID:nil forPaneIndex:paneView.paneIndex];
@@ -2666,7 +2680,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     self.expandedPaneIndex = -1;
     [self ensureSmartDefaultPanesIfEmptyForVisibleCount:3 forceApplyPreset:YES isEntertainment:NO];
     [self applyLayoutMode:HBLayoutModeTripleTopMain resetRatio:YES];
-    [self showHudMessage:HBStr(@"🚗 Chế độ Lái xe: Bản đồ + Media (3 ô)", @"🚗 Driving Mode: 3 Panes")];
+    [self showHudMessage:HBStr(@"🚗 Chế độ Lái xe: Google Maps + Đồng hồ Chrono", @"🚗 Driving: Google Maps + Chrono Clock")];
 }
 
 - (void)applyEntertainmentPreset {
@@ -2674,7 +2688,7 @@ static const CGFloat kHBPaneSpacing = 9.0;
     self.expandedPaneIndex = -1;
     [self ensureSmartDefaultPanesIfEmptyForVisibleCount:2 forceApplyPreset:YES isEntertainment:YES];
     [self applyLayoutMode:HBLayoutModePictureInPicture resetRatio:YES];
-    [self showHudMessage:HBStr(@"🎬 Giải trí: Video lớn + Bản đồ PiP", @"🎬 Entertainment: Video + Map PiP")];
+    [self showHudMessage:HBStr(@"🎬 Giải trí: Video lớn + Google Maps PiP", @"🎬 Entertainment: Video + Maps PiP")];
 }
 
 - (void)onPresetDriveTapped { [self applyDrivingPreset]; }

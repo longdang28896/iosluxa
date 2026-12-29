@@ -75,6 +75,7 @@ static NSString *const kHBPrefPaneCornerStyle = @"paneCornerStyle";
 static NSString *const kHBPrefAutoFadeHeaders = @"autoFadeHeaders";
 static NSString *const kHBPrefPipSizePreset = @"pipSizePreset";
 static NSString *const kHBMediaWidgetBundleID = @"com.hobang.mediawidget";
+static NSString *const kHBClockWidgetBundleID = @"com.hobang.clockwidget";
 static NSString *const kHBWallpaperFilePath = @"/var/mobile/Library/Preferences/com.hobang.carplay.wallpaper.jpg";
 
 // 10 kiểu chia màn hình chuẩn gọn gàng (hỗ trợ PiP nổi góc + 3 cột ngang màn rộng + 2 Trái 1 Phải + 2 Trên 1 Dưới)

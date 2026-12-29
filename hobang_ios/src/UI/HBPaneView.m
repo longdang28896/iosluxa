@@ -56,6 +56,24 @@ static const CGFloat kHBHeaderHeight = 24.0;
 @property (nonatomic, strong) UIButton *mediaNextBtn;
 @property (nonatomic, assign) CGFloat mediaProgressFraction;
 @property (nonatomic, assign) BOOL mediaIsPlaying;
+
+// Mechanical Chronograph Watch Widget (Mẫu D - Dual Subdial)
+@property (nonatomic, strong) UIView *clockWidgetView;
+@property (nonatomic, strong) CAGradientLayer *clockBgGradient;
+@property (nonatomic, strong) UIView *clockDialHostView;
+@property (nonatomic, strong) UIImageView *clockDialImageView;
+@property (nonatomic, strong) CALayer *clockSubLeftHandLayer;
+@property (nonatomic, strong) CALayer *clockSubRightHandLayer;
+@property (nonatomic, strong) CALayer *clockHourHandLayer;
+@property (nonatomic, strong) CALayer *clockMinHandLayer;
+@property (nonatomic, strong) CALayer *clockSecHandLayer;
+@property (nonatomic, strong) CALayer *clockCenterCapLayer;
+@property (nonatomic, strong) CAGradientLayer *clockGlassSheenLayer;
+@property (nonatomic, strong, nullable) CADisplayLink *clockDisplayLink;
+@property (nonatomic, assign) BOOL clockPaused;
+@property (nonatomic, assign) CGFloat clockCachedDialSize;
+@property (nonatomic, assign) BOOL clockCachedIsLight;
+@property (nonatomic, assign) NSInteger clockCachedDay;
 @end
 
 @implementation HBPaneView
@@ -207,6 +225,58 @@ static const CGFloat kHBHeaderHeight = 24.0;
 
         [_cardContentView addSubview:_mediaWidgetView];
 
+        // Mechanical Chronograph Watch Widget View (Mẫu D - Dual Subdial)
+        _clockWidgetView = [[UIView alloc] initWithFrame:CGRectZero];
+        _clockWidgetView.hidden = YES;
+        _clockWidgetView.clipsToBounds = YES;
+        _clockBgGradient = [CAGradientLayer layer];
+        _clockBgGradient.startPoint = CGPointMake(0.15, 0.05);
+        _clockBgGradient.endPoint = CGPointMake(0.85, 0.95);
+        _clockBgGradient.colors = @[
+            (id)[UIColor colorWithRed:0.11 green:0.13 blue:0.17 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.04 green:0.05 blue:0.07 alpha:1.0].CGColor
+        ];
+        [_clockWidgetView.layer addSublayer:_clockBgGradient];
+
+        _clockDialHostView = [[UIView alloc] initWithFrame:CGRectZero];
+        _clockDialHostView.backgroundColor = [UIColor clearColor];
+        _clockDialHostView.layer.shadowColor = [UIColor blackColor].CGColor;
+        _clockDialHostView.layer.shadowOffset = CGSizeMake(0.0, 8.0);
+        _clockDialHostView.layer.shadowRadius = 14.0;
+        _clockDialHostView.layer.shadowOpacity = 0.45f;
+        [_clockWidgetView addSubview:_clockDialHostView];
+
+        _clockDialImageView = [[UIImageView alloc] initWithFrame:CGRectZero];
+        _clockDialImageView.contentMode = UIViewContentModeScaleToFill;
+        [_clockDialHostView addSubview:_clockDialImageView];
+
+        _clockSubLeftHandLayer = [CALayer layer];
+        _clockSubRightHandLayer = [CALayer layer];
+        _clockHourHandLayer = [CALayer layer];
+        _clockMinHandLayer = [CALayer layer];
+        _clockSecHandLayer = [CALayer layer];
+        _clockCenterCapLayer = [CALayer layer];
+        _clockGlassSheenLayer = [CAGradientLayer layer];
+        _clockGlassSheenLayer.startPoint = CGPointMake(0.15, 0.0);
+        _clockGlassSheenLayer.endPoint = CGPointMake(0.85, 1.0);
+        _clockGlassSheenLayer.colors = @[
+            (id)[UIColor colorWithWhite:1.0 alpha:0.14].CGColor,
+            (id)[UIColor colorWithWhite:1.0 alpha:0.02].CGColor,
+            (id)[UIColor colorWithWhite:1.0 alpha:0.00].CGColor,
+            (id)[UIColor colorWithWhite:1.0 alpha:0.04].CGColor
+        ];
+        _clockGlassSheenLayer.locations = @[@0.0, @0.38, @0.44, @1.0];
+
+        [_clockDialHostView.layer addSublayer:_clockSubLeftHandLayer];
+        [_clockDialHostView.layer addSublayer:_clockSubRightHandLayer];
+        [_clockDialHostView.layer addSublayer:_clockHourHandLayer];
+        [_clockDialHostView.layer addSublayer:_clockMinHandLayer];
+        [_clockDialHostView.layer addSublayer:_clockSecHandLayer];
+        [_clockDialHostView.layer addSublayer:_clockCenterCapLayer];
+        [_clockDialHostView.layer addSublayer:_clockGlassSheenLayer];
+
+        [_cardContentView addSubview:_clockWidgetView];
+
         _headerView = [[HBPanePassThroughView alloc] initWithFrame:CGRectZero];
         _headerView.backgroundColor = [UIColor clearColor];
         [_cardContentView addSubview:_headerView];
@@ -299,7 +369,25 @@ static const CGFloat kHBHeaderHeight = 24.0;
 }
 
 - (void)dealloc {
+    [_clockDisplayLink invalidate];
+    _clockDisplayLink = nil;
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
+}
+
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    [self syncClockDisplayLink];
+}
+
+- (void)setHidden:(BOOL)hidden {
+    [super setHidden:hidden];
+    [self syncClockDisplayLink];
+}
+
+- (void)setClockPaused:(BOOL)paused {
+    if (_clockPaused == paused) return;
+    _clockPaused = paused;
+    [self syncClockDisplayLink];
 }
 
 - (UIView *)hitTest:(CGPoint)point withEvent:(UIEvent *)event {
@@ -454,6 +542,22 @@ static const CGFloat kHBHeaderHeight = 24.0;
     _mediaNextBtn.tintColor = palette.textPrimary;
     _mediaPlayBtn.backgroundColor = [palette.accent colorWithAlphaComponent:(palette.isLight ? 0.16 : 0.28)];
     _mediaPlayBtn.tintColor = palette.accent;
+
+    // Chronograph Watch Widget palette sync
+    if (palette.isLight) {
+        _clockBgGradient.colors = @[
+            (id)[UIColor colorWithRed:0.96 green:0.95 blue:0.92 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.86 green:0.83 blue:0.77 alpha:1.0].CGColor
+        ];
+    } else {
+        _clockBgGradient.colors = @[
+            (id)[UIColor colorWithRed:0.11 green:0.13 blue:0.17 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.05 green:0.06 blue:0.08 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.03 green:0.035 blue:0.05 alpha:1.0].CGColor
+        ];
+    }
+    _clockCachedDialSize = 0.0; // force re-render crisp dial for theme
+    [self setNeedsLayout];
 }
 
 - (void)setCustomCornerRadius:(CGFloat)customCornerRadius {
@@ -567,14 +671,17 @@ static const CGFloat kHBHeaderHeight = 24.0;
     _currentBundleID = [bundleID copy];
     BOOL hasApp = (bundleID.length > 0);
     BOOL isMediaWidget = [bundleID isEqualToString:kHBMediaWidgetBundleID];
+    BOOL isClockWidget = [bundleID isEqualToString:kHBClockWidgetBundleID];
+    BOOL isWidget = (isMediaWidget || isClockWidget);
     _emptyAddButton.hidden = hasApp;
     _swapMainButton.hidden = _locked || !_canSwapToMain || !hasApp;
     _closeButton.hidden = _locked || !hasApp;
     [self updateFloatingCloseVisibility];
     _statusLabel.hidden = YES;
     _mediaWidgetView.hidden = !isMediaWidget;
-    _sceneContainerView.hidden = isMediaWidget;
-    _sceneContainerView.backgroundColor = (hasApp && !isMediaWidget) ? [UIColor blackColor] : [UIColor clearColor];
+    _clockWidgetView.hidden = !isClockWidget;
+    _sceneContainerView.hidden = isWidget;
+    _sceneContainerView.backgroundColor = (hasApp && !isWidget) ? [UIColor blackColor] : [UIColor clearColor];
     if (_lastPalette) {
         _cardContentView.backgroundColor = hasApp
             ? _lastPalette.surface
@@ -587,10 +694,11 @@ static const CGFloat kHBHeaderHeight = 24.0;
         _titleLabel.text = [NSString stringWithFormat:HBStr(@"Ô %ld", @"Pane %ld"), (long)(_paneIndex + 1)];
         for (UIView *sub in _sceneContainerView.subviews) [sub removeFromSuperview];
     }
-    if (isMediaWidget) {
+    if (isWidget) {
         [_spinner stopAnimating];
         for (UIView *sub in _sceneContainerView.subviews) [sub removeFromSuperview];
     }
+    [self syncClockDisplayLink];
     [self bumpHeaderActivity];
     [self setNeedsLayout];
 }
@@ -750,6 +858,33 @@ static const CGFloat kHBHeaderHeight = 24.0;
         _mediaNextBtn.frame = CGRectMake(btnPad * 3.0 + btnW * 2.0, btnPad, btnW, btnH);
     }
 
+    if (!_clockWidgetView.hidden) {
+        _clockWidgetView.frame = _sceneContainerView.frame;
+        CGFloat cw = _clockWidgetView.bounds.size.width;
+        CGFloat ch = _clockWidgetView.bounds.size.height;
+        [CATransaction begin];
+        [CATransaction setDisableActions:YES];
+        _clockBgGradient.frame = _clockWidgetView.bounds;
+
+        CGFloat topPad = _headerVisible ? (_isPip ? 34.0 : 28.0) : 10.0;
+        CGFloat bottomPad = (_isPip && !_locked) ? 38.0 : 10.0;
+        CGFloat availW = MAX(80.0, cw - 20.0);
+        CGFloat availH = MAX(80.0, ch - topPad - bottomPad);
+        CGFloat dialSize = floor(MIN(availW, availH) * 0.92);
+        CGFloat dialX = floor((cw - dialSize) * 0.5);
+        CGFloat dialY = topPad + floor((availH - dialSize) * 0.5);
+
+        _clockDialHostView.frame = CGRectMake(dialX, dialY, dialSize, dialSize);
+        _clockDialImageView.frame = _clockDialHostView.bounds;
+        if (!_lowRAMMode) {
+            _clockDialHostView.layer.shadowPath = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(_clockDialHostView.bounds, 4.0 * (dialSize / 240.0), 4.0 * (dialSize / 240.0))].CGPath;
+        } else {
+            _clockDialHostView.layer.shadowPath = nil;
+        }
+        [CATransaction commit];
+        [self renderChronographDialAndHandsIfNeeded:dialSize];
+    }
+
     if (_headerVisible && w > 40.0) {
         _headerView.frame = CGRectMake(8.0, 7.0, MAX(20.0, w - 16.0), kHBHeaderHeight);
         CGFloat hw = _headerView.bounds.size.width;
@@ -815,6 +950,369 @@ static const CGFloat kHBHeaderHeight = 24.0;
     );
     _spinner.center = CGPointMake(CGRectGetMidX(_sceneContainerView.frame), CGRectGetMidY(_sceneContainerView.frame));
     _statusLabel.frame = CGRectInset(_sceneContainerView.frame, 14.0, 14.0);
+}
+
+- (void)syncClockDisplayLink {
+    BOOL shouldRun = (!_clockWidgetView.hidden && !self.hidden && self.window != nil && !_clockPaused && [_currentBundleID isEqualToString:kHBClockWidgetBundleID]);
+    if (shouldRun) {
+        if (!_clockDisplayLink) {
+            _clockDisplayLink = [CADisplayLink displayLinkWithTarget:self selector:@selector(onClockDisplayLinkTick:)];
+            _clockDisplayLink.preferredFramesPerSecond = 20;
+            [_clockDisplayLink addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
+        }
+        [self updateChronographHands];
+    } else if (_clockDisplayLink) {
+        [_clockDisplayLink invalidate];
+        _clockDisplayLink = nil;
+    }
+}
+
+- (void)onClockDisplayLinkTick:(CADisplayLink *)link {
+    [self updateChronographHands];
+}
+
+- (UIImage *)renderDauphineHandWidth:(CGFloat)w lengthAbove:(CGFloat)up tailBelow:(CGFloat)tail leftColor:(UIColor *)leftCol rightColor:(UIColor *)rightCol {
+    CGFloat h = up + tail;
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.opaque = NO;
+    fmt.scale = 2.0;
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w, h) format:fmt];
+    return [r imageWithActions:^(UIGraphicsImageRendererContext * _Nonnull ctx) {
+        CGContextRef c = ctx.CGContext;
+        CGFloat cx = w * 0.5;
+        CGFloat shoulderY = up - MIN(10.0, up * 0.16);
+        CGFloat tipY = 0.5;
+        CGFloat tailY = h - 0.5;
+
+        CGContextMoveToPoint(c, cx, tailY);
+        CGContextAddLineToPoint(c, 0.5, shoulderY);
+        CGContextAddLineToPoint(c, cx, tipY);
+        CGContextClosePath(c);
+        [leftCol setFill];
+        CGContextFillPath(c);
+
+        CGContextMoveToPoint(c, cx, tailY);
+        CGContextAddLineToPoint(c, w - 0.5, shoulderY);
+        CGContextAddLineToPoint(c, cx, tipY);
+        CGContextClosePath(c);
+        [rightCol setFill];
+        CGContextFillPath(c);
+    }];
+}
+
+- (UIImage *)renderSubdialHandHeight:(CGFloat)h tail:(CGFloat)tail color:(UIColor *)col {
+    CGFloat w = 6.0;
+    CGFloat totalH = h + tail;
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.opaque = NO;
+    fmt.scale = 2.0;
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w, totalH) format:fmt];
+    return [r imageWithActions:^(UIGraphicsImageRendererContext * _Nonnull ctx) {
+        CGContextRef c = ctx.CGContext;
+        CGFloat cx = w * 0.5;
+        CGContextSetStrokeColorWithColor(c, col.CGColor);
+        CGContextSetLineWidth(c, 1.6);
+        CGContextSetLineCap(c, kCGLineCapRound);
+        CGContextMoveToPoint(c, cx, totalH - 1.0);
+        CGContextAddLineToPoint(c, cx, 1.0);
+        CGContextStrokePath(c);
+    }];
+}
+
+- (UIImage *)renderSweepSecondHandWithScale:(CGFloat)s color:(UIColor *)col outBounds:(CGRect *)outBounds outAnchorY:(CGFloat *)outAnchorY {
+    CGFloat w = MAX(8.0, ceil(10.0 * s));
+    CGFloat up = 91.0 * s;
+    CGFloat tail = 20.0 * s;
+    CGFloat totalH = up + tail;
+    if (outBounds) *outBounds = CGRectMake(0, 0, w, totalH);
+    if (outAnchorY) *outAnchorY = up / totalH;
+
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.opaque = NO;
+    fmt.scale = 2.0;
+    UIGraphicsImageRenderer *r = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(w, totalH) format:fmt];
+    return [r imageWithActions:^(UIGraphicsImageRendererContext * _Nonnull ctx) {
+        CGContextRef c = ctx.CGContext;
+        CGFloat cx = w * 0.5;
+        [col setFill];
+        CGContextMoveToPoint(c, cx - 0.9 * s, totalH - 1.0);
+        CGContextAddLineToPoint(c, cx + 0.9 * s, totalH - 1.0);
+        CGContextAddLineToPoint(c, cx + 0.35 * s, 1.0);
+        CGContextAddLineToPoint(c, cx - 0.35 * s, 1.0);
+        CGContextClosePath(c);
+        CGContextFillPath(c);
+
+        CGFloat ringY = up + 13.5 * s;
+        CGFloat ringR = 2.6 * s;
+        CGContextFillEllipseInRect(c, CGRectMake(cx - ringR, ringY - ringR, ringR * 2.0, ringR * 2.0));
+    }];
+}
+
+- (void)renderChronographDialAndHandsIfNeeded:(CGFloat)dialSize {
+    if (dialSize < 60.0) return;
+    BOOL isLight = _lastPalette ? _lastPalette.isLight : NO;
+    NSInteger dayNum = [[NSCalendar currentCalendar] component:NSCalendarUnitDay fromDate:[NSDate date]];
+
+    BOOL needsRebuild = (fabs(_clockCachedDialSize - dialSize) > 1.5 || _clockCachedIsLight != isLight || _clockCachedDay != dayNum || !_clockDialImageView.image);
+    if (!needsRebuild) {
+        [self updateChronographHands];
+        return;
+    }
+
+    _clockCachedDialSize = dialSize;
+    _clockCachedIsLight = isLight;
+    _clockCachedDay = dayNum;
+    CGFloat s = dialSize / 240.0;
+
+    UIColor *inkCol = isLight ? [UIColor colorWithRed:0.11 green:0.12 blue:0.15 alpha:1.0] : [UIColor colorWithRed:0.97 green:0.98 blue:1.00 alpha:1.0];
+    UIColor *subCol = isLight ? [UIColor colorWithRed:0.39 green:0.44 blue:0.51 alpha:1.0] : [UIColor colorWithRed:0.58 green:0.64 blue:0.72 alpha:1.0];
+    UIColor *crimsonCol = [UIColor colorWithRed:0.85 green:0.22 blue:0.18 alpha:1.0];
+
+    UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+    fmt.opaque = NO;
+    fmt.scale = 2.0;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(dialSize, dialSize) format:fmt];
+    UIImage *dialImg = [renderer imageWithActions:^(UIGraphicsImageRendererContext * _Nonnull ctx) {
+        CGContextRef c = ctx.CGContext;
+        CGContextScaleCTM(c, s, s);
+        CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+
+        // 1. Brushed Steel Outer Case (r = 115)
+        CGContextSaveGState(c);
+        CGContextAddEllipseInRect(c, CGRectMake(5.0, 5.0, 230.0, 230.0));
+        CGContextClip(c);
+        NSArray *steelColors = @[
+            (id)[UIColor colorWithRed:0.97 green:0.98 blue:0.99 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.58 green:0.64 blue:0.72 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.89 green:0.91 blue:0.94 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.28 green:0.33 blue:0.41 alpha:1.0].CGColor,
+            (id)[UIColor colorWithRed:0.80 green:0.84 blue:0.88 alpha:1.0].CGColor
+        ];
+        CGFloat steelLocs[5] = { 0.0, 0.28, 0.54, 0.82, 1.0 };
+        CGGradientRef steelGrad = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)steelColors, steelLocs);
+        if (steelGrad) {
+            CGContextDrawLinearGradient(c, steelGrad, CGPointMake(0, 0), CGPointMake(240.0, 240.0), 0);
+            CGGradientRelease(steelGrad);
+        }
+        CGContextRestoreGState(c);
+
+        // 2. Dark Bezel Step (r = 106)
+        [[UIColor colorWithRed:0.035 green:0.04 blue:0.05 alpha:0.68] setFill];
+        CGContextFillEllipseInRect(c, CGRectMake(14.0, 14.0, 212.0, 212.0));
+
+        // 3. Anthracite / Ivory Radial Sunburst Dial (r = 102)
+        CGContextSaveGState(c);
+        CGContextAddEllipseInRect(c, CGRectMake(18.0, 18.0, 204.0, 204.0));
+        CGContextClip(c);
+        NSArray *dialCols = isLight
+            ? @[
+                (id)[UIColor colorWithRed:0.99 green:0.98 blue:0.95 alpha:1.0].CGColor,
+                (id)[UIColor colorWithRed:0.92 green:0.89 blue:0.83 alpha:1.0].CGColor,
+                (id)[UIColor colorWithRed:0.82 green:0.78 blue:0.70 alpha:1.0].CGColor
+            ]
+            : @[
+                (id)[UIColor colorWithRed:0.17 green:0.19 blue:0.24 alpha:1.0].CGColor,
+                (id)[UIColor colorWithRed:0.08 green:0.09 blue:0.12 alpha:1.0].CGColor,
+                (id)[UIColor colorWithRed:0.03 green:0.04 blue:0.055 alpha:1.0].CGColor
+            ];
+        CGFloat dialLocs[3] = { 0.0, 0.58, 1.0 };
+        CGGradientRef dialGrad = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)dialCols, dialLocs);
+        if (dialGrad) {
+            CGContextDrawRadialGradient(c, dialGrad, CGPointMake(106.0, 92.0), 4.0, CGPointMake(120.0, 120.0), 112.0, kCGGradientDrawsAfterEndLocation);
+            CGGradientRelease(dialGrad);
+        }
+        CGContextRestoreGState(c);
+        CGColorSpaceRelease(cs);
+
+        // 4. 60 Crisp Ticks
+        for (NSInteger i = 0; i < 60; i++) {
+            CGContextSaveGState(c);
+            CGContextTranslateCTM(c, 120.0, 120.0);
+            CGContextRotateCTM(c, (CGFloat)i * (M_PI / 30.0));
+            BOOL major = (i % 5 == 0);
+            [(major ? inkCol : [subCol colorWithAlphaComponent:0.55]) setStroke];
+            CGContextSetLineWidth(c, major ? 2.1 : 0.75);
+            CGContextMoveToPoint(c, 0.0, -98.0);
+            CGContextAddLineToPoint(c, 0.0, major ? -89.5 : -94.0);
+            CGContextStrokePath(c);
+            CGContextRestoreGState(c);
+        }
+
+        // 5. Dual Symmetric Metallic Subdials (Left 30-Min Chrono @ 80, Right 24H @ 160)
+        NSArray<NSNumber *> *subCentersX = @[@80.0, @160.0];
+        NSArray<NSString *> *subLabels = @[@"30", @"24"];
+        for (NSInteger si = 0; si < 2; si++) {
+            CGFloat sx = subCentersX[si].doubleValue;
+            CGFloat sy = 120.0;
+            CGRect subRect = CGRectMake(sx - 24.0, sy - 24.0, 48.0, 48.0);
+            [(isLight ? [UIColor colorWithRed:0.89 green:0.87 blue:0.84 alpha:1.0] : [UIColor colorWithRed:0.06 green:0.075 blue:0.10 alpha:1.0]) setFill];
+            CGContextFillEllipseInRect(c, subRect);
+            [[UIColor colorWithRed:0.75 green:0.79 blue:0.85 alpha:0.88] setStroke];
+            CGContextSetLineWidth(c, 1.2);
+            CGContextStrokeEllipseInRect(c, subRect);
+
+            // 12 fine index ticks inside each subdial
+            for (NSInteger k = 0; k < 12; k++) {
+                CGFloat a = (CGFloat)k * (M_PI / 6.0);
+                [[subCol colorWithAlphaComponent:0.70] setStroke];
+                CGContextSetLineWidth(c, (k % 3 == 0) ? 1.1 : 0.65);
+                CGContextMoveToPoint(c, sx + cos(a) * 17.5, sy + sin(a) * 17.5);
+                CGContextAddLineToPoint(c, sx + cos(a) * 20.5, sy + sin(a) * 20.5);
+                CGContextStrokePath(c);
+            }
+
+            NSMutableParagraphStyle *ps = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
+            ps.alignment = NSTextAlignmentCenter;
+            NSDictionary *subAttrs = @{
+                NSFontAttributeName: [UIFont systemFontOfSize:6.5 weight:UIFontWeightBold],
+                NSForegroundColorAttributeName: subCol,
+                NSParagraphStyleAttributeName: ps
+            };
+            [subLabels[si] drawInRect:CGRectMake(sx - 14.0, sy + 10.0, 28.0, 9.0) withAttributes:subAttrs];
+        }
+
+        // 6. Signature Text ("CHRONOGRAPH" + "LOUHOANG288")
+        NSMutableParagraphStyle *psCenter = [[NSParagraphStyle defaultParagraphStyle] mutableCopy];
+        psCenter.alignment = NSTextAlignmentCenter;
+        [@"CHRONOGRAPH" drawInRect:CGRectMake(55.0, 61.0, 130.0, 10.0) withAttributes:@{
+            NSFontAttributeName: [UIFont systemFontOfSize:6.8 weight:UIFontWeightBold],
+            NSForegroundColorAttributeName: subCol,
+            NSKernAttributeName: @1.8,
+            NSParagraphStyleAttributeName: psCenter
+        }];
+        [@"LOUHOANG288" drawInRect:CGRectMake(60.0, 71.0, 120.0, 9.0) withAttributes:@{
+            NSFontAttributeName: [UIFont systemFontOfSize:5.0 weight:UIFontWeightSemibold],
+            NSForegroundColorAttributeName: [subCol colorWithAlphaComponent:0.72],
+            NSKernAttributeName: @1.5,
+            NSParagraphStyleAttributeName: psCenter
+        }];
+
+        // 7. Beveled Steel Date Aperture @ 6h
+        CGRect dateRect = CGRectMake(108.0, 164.0, 24.0, 17.0);
+        UIBezierPath *datePath = [UIBezierPath bezierPathWithRoundedRect:dateRect cornerRadius:2.5];
+        [(isLight ? [UIColor whiteColor] : [UIColor colorWithRed:0.08 green:0.09 blue:0.12 alpha:1.0]) setFill];
+        [datePath fill];
+        [[UIColor colorWithRed:0.75 green:0.79 blue:0.85 alpha:0.90] setStroke];
+        datePath.lineWidth = 0.9;
+        [datePath stroke];
+        NSString *dayStr = [NSString stringWithFormat:@"%ld", (long)dayNum];
+        [dayStr drawInRect:CGRectMake(108.0, 166.5, 24.0, 14.0) withAttributes:@{
+            NSFontAttributeName: [UIFont monospacedDigitSystemFontOfSize:10.0 weight:UIFontWeightBold],
+            NSForegroundColorAttributeName: inkCol,
+            NSParagraphStyleAttributeName: psCenter
+        }];
+    }];
+
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    _clockDialImageView.image = dialImg;
+
+    // 3D Faceted Dauphine Hands + Crimson Sweep Hand + Subdial Hands
+    CGPoint dialCenter = CGPointMake(dialSize * 0.5, dialSize * 0.5);
+    UIColor *handRightCol = isLight ? [UIColor colorWithRed:0.35 green:0.40 blue:0.48 alpha:1.0] : [UIColor colorWithRed:0.60 green:0.66 blue:0.74 alpha:1.0];
+
+    CGFloat hW = MAX(8.0, ceil(10.0 * s));
+    CGFloat hUp = 58.0 * s;
+    CGFloat hTail = 6.0 * s;
+    UIImage *hImg = [self renderDauphineHandWidth:hW lengthAbove:hUp tailBelow:hTail leftColor:inkCol rightColor:handRightCol];
+    _clockHourHandLayer.transform = CATransform3DIdentity;
+    _clockHourHandLayer.bounds = CGRectMake(0, 0, hW, hUp + hTail);
+    _clockHourHandLayer.anchorPoint = CGPointMake(0.5, hUp / (hUp + hTail));
+    _clockHourHandLayer.position = dialCenter;
+    _clockHourHandLayer.contents = (__bridge id)hImg.CGImage;
+
+    CGFloat mW = MAX(7.0, ceil(8.0 * s));
+    CGFloat mUp = 85.0 * s;
+    CGFloat mTail = 6.0 * s;
+    UIImage *mImg = [self renderDauphineHandWidth:mW lengthAbove:mUp tailBelow:mTail leftColor:inkCol rightColor:handRightCol];
+    _clockMinHandLayer.transform = CATransform3DIdentity;
+    _clockMinHandLayer.bounds = CGRectMake(0, 0, mW, mUp + mTail);
+    _clockMinHandLayer.anchorPoint = CGPointMake(0.5, mUp / (mUp + mTail));
+    _clockMinHandLayer.position = dialCenter;
+    _clockMinHandLayer.contents = (__bridge id)mImg.CGImage;
+
+    CGRect secBounds = CGRectZero;
+    CGFloat secAnchorY = 0.8;
+    UIImage *secImg = [self renderSweepSecondHandWithScale:s color:crimsonCol outBounds:&secBounds outAnchorY:&secAnchorY];
+    _clockSecHandLayer.transform = CATransform3DIdentity;
+    _clockSecHandLayer.bounds = secBounds;
+    _clockSecHandLayer.anchorPoint = CGPointMake(0.5, secAnchorY);
+    _clockSecHandLayer.position = dialCenter;
+    _clockSecHandLayer.contents = (__bridge id)secImg.CGImage;
+
+    // Subdial hands
+    CGFloat subUp = 17.0 * s;
+    CGFloat subTail = 4.0 * s;
+    UIImage *subLeftImg = [self renderSubdialHandHeight:subUp tail:subTail color:crimsonCol];
+    _clockSubLeftHandLayer.transform = CATransform3DIdentity;
+    _clockSubLeftHandLayer.bounds = CGRectMake(0, 0, 6.0, subUp + subTail);
+    _clockSubLeftHandLayer.anchorPoint = CGPointMake(0.5, subUp / (subUp + subTail));
+    _clockSubLeftHandLayer.position = CGPointMake(80.0 * s, 120.0 * s);
+    _clockSubLeftHandLayer.contents = (__bridge id)subLeftImg.CGImage;
+
+    UIImage *subRightImg = [self renderSubdialHandHeight:subUp tail:subTail color:inkCol];
+    _clockSubRightHandLayer.transform = CATransform3DIdentity;
+    _clockSubRightHandLayer.bounds = CGRectMake(0, 0, 6.0, subUp + subTail);
+    _clockSubRightHandLayer.anchorPoint = CGPointMake(0.5, subUp / (subUp + subTail));
+    _clockSubRightHandLayer.position = CGPointMake(160.0 * s, 120.0 * s);
+    _clockSubRightHandLayer.contents = (__bridge id)subRightImg.CGImage;
+
+    // Center Metallic Cap + Ruby Jewel Pin
+    CGFloat capSz = MAX(8.0, 10.5 * s);
+    UIGraphicsImageRenderer *capR = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(capSz, capSz) format:fmt];
+    UIImage *capImg = [capR imageWithActions:^(UIGraphicsImageRendererContext * _Nonnull ctx) {
+        CGContextRef c = ctx.CGContext;
+        [[UIColor colorWithRed:0.84 green:0.87 blue:0.92 alpha:1.0] setFill];
+        CGContextFillEllipseInRect(c, CGRectMake(0, 0, capSz, capSz));
+        [crimsonCol setFill];
+        CGFloat inner = capSz * 0.44;
+        CGContextFillEllipseInRect(c, CGRectMake((capSz - inner) * 0.5, (capSz - inner) * 0.5, inner, inner));
+    }];
+    _clockCenterCapLayer.bounds = CGRectMake(0, 0, capSz, capSz);
+    _clockCenterCapLayer.position = dialCenter;
+    _clockCenterCapLayer.contents = (__bridge id)capImg.CGImage;
+
+    // Sapphire Glass Sheen
+    CGFloat glassInset = 18.0 * s;
+    CGRect glassFrame = CGRectMake(glassInset, glassInset, dialSize - glassInset * 2.0, dialSize - glassInset * 2.0);
+    _clockGlassSheenLayer.frame = glassFrame;
+    _clockGlassSheenLayer.cornerRadius = glassFrame.size.width * 0.5;
+    _clockGlassSheenLayer.masksToBounds = YES;
+
+    [CATransaction commit];
+    [self updateChronographHands];
+}
+
+- (void)updateChronographHands {
+    if (_clockWidgetView.hidden || _clockCachedDialSize < 60.0) return;
+    NSCalendar *cal = [NSCalendar currentCalendar];
+    NSDateComponents *dc = [cal components:(NSCalendarUnitDay | NSCalendarUnitHour | NSCalendarUnitMinute | NSCalendarUnitSecond | NSCalendarUnitNanosecond)
+                                  fromDate:[NSDate date]];
+    if (dc.day != _clockCachedDay) {
+        [self renderChronographDialAndHandsIfNeeded:_clockCachedDialSize];
+        return;
+    }
+
+    double sec = (double)dc.second + (double)dc.nanosecond / 1000000000.0;
+    double min = (double)dc.minute + sec / 60.0;
+    double hr12 = (double)(dc.hour % 12) + min / 60.0;
+    double hr24 = (double)dc.hour + min / 60.0;
+    double subMin30 = fmod(min, 30.0);
+
+    CGFloat secA = (CGFloat)((sec / 60.0) * (M_PI * 2.0));
+    CGFloat minA = (CGFloat)((min / 60.0) * (M_PI * 2.0));
+    CGFloat hrA  = (CGFloat)((hr12 / 12.0) * (M_PI * 2.0));
+    CGFloat subLA = (CGFloat)((subMin30 / 30.0) * (M_PI * 2.0));
+    CGFloat subRA = (CGFloat)((hr24 / 24.0) * (M_PI * 2.0));
+
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    _clockHourHandLayer.transform = CATransform3DMakeRotation(hrA, 0.0, 0.0, 1.0);
+    _clockMinHandLayer.transform = CATransform3DMakeRotation(minA, 0.0, 0.0, 1.0);
+    _clockSecHandLayer.transform = CATransform3DMakeRotation(secA, 0.0, 0.0, 1.0);
+    _clockSubLeftHandLayer.transform = CATransform3DMakeRotation(subLA, 0.0, 0.0, 1.0);
+    _clockSubRightHandLayer.transform = CATransform3DMakeRotation(subRA, 0.0, 0.0, 1.0);
+    [CATransaction commit];
 }
 
 - (void)onSwapMainTapped {

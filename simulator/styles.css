@@ -580,15 +580,39 @@ body {
 .hb-pane.is-pip .mw-title { font-size: 12px; }
 .hb-pane.is-pip .mw-controls { padding: 4px 6px; border-radius: 12px; }
 .hb-pane.is-pip .media-ctl-btn { height: 26px; font-size: 13px; }
-.sim-map { background: linear-gradient(145deg, #0d1a2d 0%, #142742 100%); color: #e2e8f0; }
-.cp-dashboard.theme-light .sim-map { background: linear-gradient(145deg, #d8e7f5 0%, #ecf4fc 100%); color: #0f172a; }
+.sim-map { background: linear-gradient(145deg, #1b2230 0%, #171d29 100%); color: #e2e8f0; }
+.cp-dashboard.theme-light .sim-map { background: linear-gradient(145deg, #ebeef2 0%, #dfe5ec 100%); color: #0f172a; }
 .map-route-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .map-banner {
   position: relative; z-index: 2;
-  background: rgba(16, 148, 84, 0.90); backdrop-filter: blur(8px);
+  background: #0f7644; backdrop-filter: blur(8px);
   color: #fff; padding: 7px 12px; border-radius: 13px;
-  display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.24);
+  display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+}
+.gmaps-tools {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 3;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.gmaps-fab {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(20, 26, 36, 0.86); border: 1px solid rgba(255,255,255,0.14);
+  color: #e2e8f0; display: grid; place-items: center; font-size: 13px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+}
+.cp-dashboard.theme-light .gmaps-fab { background: rgba(255,255,255,0.92); color: #1e293b; border-color: rgba(15,23,42,0.1); }
+.sim-clock-widget {
+  background: radial-gradient(circle at 50% 52%, #1d212b 0%, #0d0f14 68%, #07080b 100%);
+  color: #f8fafc; padding: 30px 12px 12px !important;
+  display: flex !important; align-items: center !important; justify-content: center !important;
+}
+.cp-dashboard.theme-light .sim-clock-widget {
+  background: radial-gradient(circle at 50% 52%, #f5f2eb 0%, #e5dfd2 72%, #d6cebe 100%);
+  color: #1c1917;
+}
+.sim-clock-svg {
+  width: 244px; height: 244px; max-width: 92%; max-height: 94%;
+  filter: drop-shadow(0 12px 26px rgba(0,0,0,0.55));
 }
 .map-footer { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: flex-end; }
 .map-eta {

@@ -78,6 +78,76 @@ NSNotificationName const HBPreferencesDidChangeNotification = @"HBPreferencesDid
     return sMediaIcon;
 }
 
++ (UIImage *)clockWidgetIconImage {
+    static UIImage *sClockIcon = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        CGSize sz = CGSizeMake(64.0, 64.0);
+        UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+        fmt.opaque = NO;
+        fmt.scale = 2.0;
+        UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:sz format:fmt];
+        sClockIcon = [renderer imageWithActions:^(UIGraphicsImageRendererContext * _Nonnull ctx) {
+            CGContextRef c = ctx.CGContext;
+            UIBezierPath *clip = [UIBezierPath bezierPathWithRoundedRect:CGRectMake(0, 0, sz.width, sz.height) cornerRadius:15.0];
+            [clip addClip];
+            CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
+            NSArray *colors = @[
+                (id)[UIColor colorWithRed:0.16 green:0.18 blue:0.23 alpha:1.0].CGColor,
+                (id)[UIColor colorWithRed:0.05 green:0.06 blue:0.08 alpha:1.0].CGColor
+            ];
+            CGGradientRef grad = CGGradientCreateWithColors(cs, (__bridge CFArrayRef)colors, NULL);
+            if (grad) {
+                CGContextDrawLinearGradient(c, grad, CGPointZero, CGPointMake(sz.width, sz.height), 0);
+                CGGradientRelease(grad);
+            }
+            CGColorSpaceRelease(cs);
+
+            // Brushed steel watch dial ring
+            CGRect dialRect = CGRectMake(9.0, 9.0, 46.0, 46.0);
+            [[UIColor colorWithWhite:0.07 alpha:1.0] setFill];
+            CGContextFillEllipseInRect(c, dialRect);
+            [[UIColor colorWithRed:0.80 green:0.84 blue:0.90 alpha:0.95] setStroke];
+            CGContextSetLineWidth(c, 2.2);
+            CGContextStrokeEllipseInRect(c, dialRect);
+
+            // 12 fine hour markers + dual subdials tint
+            CGPoint center = CGPointMake(32.0, 32.0);
+            for (NSInteger i = 0; i < 12; i++) {
+                CGFloat a = (CGFloat)i * (M_PI / 6.0);
+                CGContextMoveToPoint(c, center.x + cos(a) * 16.0, center.y + sin(a) * 16.0);
+                CGContextAddLineToPoint(c, center.x + cos(a) * 19.5, center.y + sin(a) * 19.5);
+                CGContextSetLineWidth(c, (i % 3 == 0) ? 1.5 : 0.9);
+                [[UIColor colorWithWhite:0.86 alpha:0.90] setStroke];
+                CGContextStrokePath(c);
+            }
+            [[UIColor colorWithWhite:1.0 alpha:0.10] setFill];
+            CGContextFillEllipseInRect(c, CGRectMake(18.0, 27.5, 9.0, 9.0));
+            CGContextFillEllipseInRect(c, CGRectMake(37.0, 27.5, 9.0, 9.0));
+
+            // 10:10 Dauphine hands + crimson chronograph hand
+            [[UIColor whiteColor] setStroke];
+            CGContextSetLineCap(c, kCGLineCapRound);
+            CGContextSetLineWidth(c, 2.2);
+            CGContextMoveToPoint(c, 32.0, 32.0);
+            CGContextAddLineToPoint(c, 24.5, 25.0);
+            CGContextStrokePath(c);
+            CGContextSetLineWidth(c, 1.7);
+            CGContextMoveToPoint(c, 32.0, 32.0);
+            CGContextAddLineToPoint(c, 42.0, 22.0);
+            CGContextStrokePath(c);
+            [[UIColor colorWithRed:0.85 green:0.22 blue:0.18 alpha:1.0] setStroke];
+            CGContextSetLineWidth(c, 1.1);
+            CGContextMoveToPoint(c, 32.0, 36.0);
+            CGContextAddLineToPoint(c, 32.0, 14.5);
+            CGContextStrokePath(c);
+            [[UIColor colorWithWhite:0.92 alpha:1.0] setFill];
+            CGContextFillEllipseInRect(c, CGRectMake(30.0, 30.0, 4.0, 4.0));
+        }];
+    });
+    return sClockIcon;
+}
+
 @end
 
 static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
@@ -214,12 +284,12 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
     NSArray *apps = dict[kHBPrefEnabledApps];
     _enabledApps = [apps isKindOfClass:[NSArray class]] ? [apps copy] : @[
         @"com.google.Maps",
-        @"vn.vietmap.live",
         @"com.google.ios.youtube",
-        @"com.apple.Music",
         @"com.spotify.client",
         @"com.zing.mp3",
-        @"com.apple.mobilesafari"
+        @"com.apple.Music",
+        @"vn.vietmap.live",
+        @"com.apple.Maps"
     ];
 
     NSArray *panes = dict[kHBPrefPaneApps];

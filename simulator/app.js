@@ -2,10 +2,11 @@
   "use strict";
 
   const APPS = [
-    { id: "vn.vietmap.live", name: "Vietmap Live", icon: "🧭", type: "map", bg: "linear-gradient(135deg, #0284c7, #0ea5e9)" },
+    { id: "com.google.Maps", name: "Google Maps", icon: "🗺️", type: "map", bg: "linear-gradient(135deg, #16a34a, #22c55e)" },
+    { id: "com.hobang.clockwidget", name: "Đồng hồ Chrono", icon: "⏱️", type: "clock-widget", bg: "linear-gradient(135deg, #272c38, #475569)" },
     { id: "com.hobang.mediawidget", name: "Thẻ Nhạc Media", icon: "🎶", type: "media-widget", bg: "linear-gradient(135deg, #2563eb, #06b6d4)" },
     { id: "com.google.ios.youtube", name: "YouTube", icon: "▶️", type: "video", bg: "linear-gradient(135deg, #dc2626, #ef4444)" },
-    { id: "com.google.Maps", name: "Google Maps", icon: "🗺️", type: "map", bg: "linear-gradient(135deg, #16a34a, #22c55e)" },
+    { id: "vn.vietmap.live", name: "Vietmap Live", icon: "🧭", type: "map", bg: "linear-gradient(135deg, #0284c7, #0ea5e9)" },
     { id: "com.apple.Maps", name: "Apple Maps", icon: "📍", type: "map", bg: "linear-gradient(135deg, #2563eb, #60a5fa)" },
     { id: "com.spotify.client", name: "Spotify", icon: "🎵", type: "music", bg: "linear-gradient(135deg, #15803d, #1db954)" },
     { id: "com.zing.mp3", name: "Zing MP3", icon: "🎧", type: "music", bg: "linear-gradient(135deg, #7e22ce, #a855f7)" },
@@ -64,7 +65,7 @@
     pipCorner: 3, // 0: TL, 1: TR, 2: BL, 3: BR
     pipSizePreset: 1, // 0: S, 1: M, 2: L
 
-    paneApps: ["vn.vietmap.live", "com.google.ios.youtube", "com.hobang.mediawidget"],
+    paneApps: ["com.google.Maps", "com.google.ios.youtube", "com.hobang.clockwidget"],
     keepNativeAppLayout: false,
     showPaneHeaders: true,
     autoFadeHeaders: true,
@@ -101,7 +102,7 @@
 
   function loadState() {
     try {
-      const raw = localStorage.getItem("luxa_carplay_louhoang288_v1");
+      const raw = localStorage.getItem("luxa_carplay_louhoang288_v2");
       if (raw) return { ...DEFAULT_STATE, ...JSON.parse(raw) };
     } catch (_) {}
     return { ...DEFAULT_STATE };
@@ -109,7 +110,7 @@
 
   function saveState() {
     try {
-      localStorage.setItem("luxa_carplay_louhoang288_v1", JSON.stringify(state));
+      localStorage.setItem("luxa_carplay_louhoang288_v2", JSON.stringify(state));
     } catch (_) {}
   }
 
@@ -264,22 +265,88 @@
     const compactCls = state.keepNativeAppLayout ? "compact-native" : "";
 
     if (app.type === "map") {
+      const isDark = state.themeMode !== 2;
+      const roadColor = isDark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.45)";
+      const blockFill = isDark ? "rgba(30,41,59,0.55)" : "rgba(255,255,255,0.65)";
+      const parkFill = isDark ? "rgba(16,85,55,0.34)" : "rgba(167,243,208,0.65)";
       return `
         <div class="sim-app sim-map ${compactCls}">
           ${sizeBadge}
           <svg class="map-route-svg" viewBox="0 0 400 260" preserveAspectRatio="none">
-            <path d="M 40 240 Q 120 175 180 140 T 330 35" fill="none" stroke="rgba(56,189,248,0.28)" stroke-width="18" stroke-linecap="round"/>
-            <path d="M 40 240 Q 120 175 180 140 T 330 35" fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"/>
-            <circle cx="180" cy="140" r="9" fill="#fff" stroke="#0284c7" stroke-width="4"/>
+            <rect x="24" y="42" width="110" height="72" rx="10" fill="${parkFill}"/>
+            <rect x="245" y="128" width="125" height="90" rx="10" fill="${blockFill}"/>
+            <rect x="38" y="148" width="90" height="76" rx="10" fill="${blockFill}"/>
+            <path d="M 0 120 L 400 120 M 165 0 L 165 260 M 280 0 L 240 260 M 0 215 L 400 185" stroke="${roadColor}" stroke-width="11" fill="none"/>
+            <path d="M 65 250 Q 130 185 182 142 T 325 32" fill="none" stroke="rgba(26,115,232,0.35)" stroke-width="16" stroke-linecap="round"/>
+            <path d="M 65 250 Q 130 185 182 142 T 325 32" fill="none" stroke="#1a73e8" stroke-width="7" stroke-linecap="round"/>
+            <circle cx="182" cy="142" r="9.5" fill="#fff" stroke="#1a73e8" stroke-width="4.5"/>
           </svg>
           <div class="map-banner">
             <span>↱ Rẽ phải 350m • Đại lộ Thăng Long</span>
             <span>${app.name}</span>
           </div>
+          <div class="gmaps-tools">
+            <div class="gmaps-fab" title="Tìm kiếm">🔍</div>
+            <div class="gmaps-fab" title="Âm lượng chỉ đường">🔊</div>
+            <div class="gmaps-fab" title="La bàn">🧭</div>
+          </div>
           <div class="map-footer">
-            <div class="map-eta">14 phút • 8.2 km</div>
+            <div class="map-eta">14 phút • 8.2 km • 23:18 đến</div>
             <div class="speed-sign">60</div>
           </div>
+        </div>
+      `;
+    }
+
+    if (app.type === "clock-widget") {
+      const now = new Date();
+      const dayNum = now.getDate();
+      const isDark = state.themeMode !== 2;
+      const ink = isDark ? "#f8fafc" : "#1e293b";
+      const sub = isDark ? "#94a3b8" : "#64748b";
+      let ticks = "";
+      for (let i = 0; i < 60; i++) {
+        ticks += `<line x1="120" y1="22" x2="120" y2="${i % 5 === 0 ? 30 : 26}" stroke="${i % 5 === 0 ? ink : sub}" stroke-width="${i % 5 === 0 ? 2 : 0.7}" opacity="${i % 5 === 0 ? 0.92 : 0.5}" transform="rotate(${i * 6} 120 120)"/>`;
+      }
+      return `
+        <div class="sim-app sim-clock-widget ${compactCls}">
+          ${sizeBadge}
+          <svg class="sim-clock-svg" viewBox="0 0 240 240">
+            <defs>
+              <linearGradient id="simSteel" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f8fafc"/><stop offset="28%" stop-color="#94a3b8"/><stop offset="54%" stop-color="#e2e8f0"/><stop offset="82%" stop-color="#475569"/><stop offset="100%" stop-color="#cbd5e1"/>
+              </linearGradient>
+              <radialGradient id="simDialDark" cx="44%" cy="36%" r="68%">
+                <stop offset="0%" stop-color="#2c313c"/><stop offset="58%" stop-color="#14171e"/><stop offset="100%" stop-color="#080a0e"/>
+              </radialGradient>
+              <radialGradient id="simDialLight" cx="42%" cy="34%" r="70%">
+                <stop offset="0%" stop-color="#fcf9f2"/><stop offset="70%" stop-color="#eae3d3"/><stop offset="100%" stop-color="#d2c7b3"/>
+              </radialGradient>
+            </defs>
+            <circle cx="120" cy="120" r="115" fill="url(#simSteel)"/>
+            <circle cx="120" cy="120" r="106" fill="#090a0d" opacity="0.68"/>
+            <circle cx="120" cy="120" r="102" fill="${isDark ? "url(#simDialDark)" : "url(#simDialLight)"}"/>
+            ${ticks}
+            <circle cx="80" cy="120" r="24" fill="${isDark ? "#101319" : "#e2dfd7"}" stroke="url(#simSteel)" stroke-width="1.2"/>
+            <circle cx="80" cy="120" r="19" fill="none" stroke="${sub}" stroke-width="0.7" stroke-dasharray="1.5 3.5"/>
+            <text x="80" y="135" text-anchor="middle" font-size="6.5" font-weight="700" fill="${sub}">30</text>
+            <g class="sim-sub-left"><line x1="80" y1="124" x2="80" y2="103" stroke="#d9382e" stroke-width="1.6" stroke-linecap="round"/></g>
+            <circle cx="80" cy="120" r="2.3" fill="url(#simSteel)"/>
+            <circle cx="160" cy="120" r="24" fill="${isDark ? "#101319" : "#e2dfd7"}" stroke="url(#simSteel)" stroke-width="1.2"/>
+            <circle cx="160" cy="120" r="19" fill="none" stroke="${sub}" stroke-width="0.7" stroke-dasharray="1.5 3.5"/>
+            <text x="160" y="135" text-anchor="middle" font-size="6.5" font-weight="700" fill="${sub}">24</text>
+            <g class="sim-sub-right"><line x1="160" y1="124" x2="160" y2="103" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/></g>
+            <circle cx="160" cy="120" r="2.3" fill="url(#simSteel)"/>
+            <text x="120" y="65" text-anchor="middle" font-size="6.8" font-weight="700" letter-spacing="1.8" fill="${sub}">CHRONOGRAPH</text>
+            <text x="120" y="75" text-anchor="middle" font-size="5" font-weight="600" letter-spacing="1.5" fill="${sub}" opacity="0.72">LOUHOANG288</text>
+            <rect x="108" y="164" width="24" height="17" rx="2.5" fill="${isDark ? "#14171e" : "#ffffff"}" stroke="url(#simSteel)" stroke-width="0.9"/>
+            <text x="120" y="176" text-anchor="middle" font-size="10" font-weight="700" fill="${ink}">${dayNum}</text>
+            <g class="sim-hand-hour"><polygon points="120,126 115,116 120,62" fill="${ink}"/><polygon points="120,126 125,116 120,62" fill="${sub}"/></g>
+            <g class="sim-hand-min"><polygon points="120,126 116.2,116 120,35" fill="${ink}"/><polygon points="120,126 123.8,116 120,35" fill="${sub}"/></g>
+            <g class="sim-hand-sec"><polygon points="119.2,138 120.8,138 120.3,29 119.7,29" fill="#d9382e"/><circle cx="120" cy="134" r="2.6" fill="#d9382e"/></g>
+            <circle cx="120" cy="120" r="5" fill="url(#simSteel)" stroke="#090a0d" stroke-width="0.8"/>
+            <circle cx="120" cy="120" r="2.2" fill="#d9382e"/>
+          </svg>
         </div>
       `;
     }
@@ -744,10 +811,10 @@
     state.layoutMode = 4;
     state.primarySplitRatio = getLayoutModeSpec(4).defaultPrimary;
     state.secondarySplitRatio = 0.5;
-    state.paneApps = ["vn.vietmap.live", "com.google.ios.youtube", "com.hobang.mediawidget"];
+    state.paneApps = ["com.google.Maps", "com.google.ios.youtube", "com.hobang.clockwidget"];
     saveState();
     renderAll();
-    showHud("🚗 Chế độ Lái xe: Bản đồ + Media (3 ô)");
+    showHud("🚗 Chế độ Lái xe: Google Maps + Video + Đồng hồ S-Class");
   }
 
   function applyEntertainmentPreset() {
@@ -756,10 +823,10 @@
     state.layoutMode = 6;
     state.primarySplitRatio = 1.0;
     state.paneApps[0] = "com.google.ios.youtube";
-    state.paneApps[1] = "vn.vietmap.live";
+    state.paneApps[1] = "com.google.Maps";
     saveState();
     renderAll();
-    showHud("🎬 Giải trí: Video lớn + Bản đồ PiP 16:9");
+    showHud("🎬 Giải trí: Video lớn + Google Maps PiP 16:9");
   }
 
   function swapMainAndPip() {
@@ -1316,9 +1383,32 @@
     };
   }
 
+  function tickAnalogClocks() {
+    const now = new Date();
+    const s = now.getSeconds() + now.getMilliseconds() / 1000;
+    const m = now.getMinutes() + s / 60;
+    const h = (now.getHours() % 12) + m / 60;
+    const hr24 = now.getHours() + m / 60;
+    const subMin30 = m % 30;
+    document.querySelectorAll(".sim-clock-svg").forEach((el) => {
+      const hh = el.querySelector(".sim-hand-hour");
+      const mm = el.querySelector(".sim-hand-min");
+      const ss = el.querySelector(".sim-hand-sec");
+      const sl = el.querySelector(".sim-sub-left");
+      const sr = el.querySelector(".sim-sub-right");
+      if (hh) hh.setAttribute("transform", `rotate(${(h * 30).toFixed(2)} 120 120)`);
+      if (mm) mm.setAttribute("transform", `rotate(${(m * 6).toFixed(2)} 120 120)`);
+      if (ss) ss.setAttribute("transform", `rotate(${(s * 6).toFixed(2)} 120 120)`);
+      if (sl) sl.setAttribute("transform", `rotate(${(subMin30 * 12).toFixed(2)} 80 120)`);
+      if (sr) sr.setAttribute("transform", `rotate(${(hr24 * 15).toFixed(2)} 160 120)`);
+    });
+    requestAnimationFrame(tickAnalogClocks);
+  }
+
   updateClock();
   setInterval(updateClock, 15000);
   bindEvents();
   renderAll();
+  requestAnimationFrame(tickAnalogClocks);
   showHud("Xin chào Louhoang288 • Chúc bạn lái xe an toàn");
 })();

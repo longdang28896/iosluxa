@@ -191,6 +191,9 @@
     if ([bid isEqualToString:kHBMediaWidgetBundleID]) {
         return [HBThemePalette mediaWidgetIconImage];
     }
+    if ([bid isEqualToString:kHBClockWidgetBundleID]) {
+        return [HBThemePalette clockWidgetIconImage];
+    }
     UIImage *cached = [self.iconCache objectForKey:bid];
     if (cached) return cached;
     UIImage *img = nil;

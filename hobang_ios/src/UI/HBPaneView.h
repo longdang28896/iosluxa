@@ -41,6 +41,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)setLoading:(BOOL)loading;
 - (void)setStatusMessage:(nullable NSString *)message;
 - (void)updateMediaWidgetMetadata:(nullable NSDictionary *)metadata;
+- (void)setClockPaused:(BOOL)paused;
 - (CGRect)sceneHostingFrame;
 
 @end

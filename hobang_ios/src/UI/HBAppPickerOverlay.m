@@ -398,6 +398,11 @@ static BOOL HBShouldExcludeInternalBundleID(NSString *bid) {
         return [a.displayName localizedCaseInsensitiveCompare:b.displayName];
     }];
 
+    HBAppEntry *clockWidgetEntry = [[HBAppEntry alloc] init];
+    clockWidgetEntry.bundleIdentifier = kHBClockWidgetBundleID;
+    clockWidgetEntry.displayName = HBStr(@"Đồng hồ Chrono", @"Chronograph Clock");
+    [list insertObject:clockWidgetEntry atIndex:0];
+
     HBAppEntry *mediaWidgetEntry = [[HBAppEntry alloc] init];
     mediaWidgetEntry.bundleIdentifier = kHBMediaWidgetBundleID;
     mediaWidgetEntry.displayName = HBStr(@"Thẻ Nhạc Media", @"Media Widget");
@@ -563,6 +568,9 @@ static BOOL HBShouldExcludeInternalBundleID(NSString *bid) {
 - (UIImage *)iconForBundleID:(NSString *)bid {
     if ([bid isEqualToString:kHBMediaWidgetBundleID]) {
         return [HBThemePalette mediaWidgetIconImage];
+    }
+    if ([bid isEqualToString:kHBClockWidgetBundleID]) {
+        return [HBThemePalette clockWidgetIconImage];
     }
     UIImage *cached = [self.iconCache objectForKey:bid];
     if (cached) return cached;
