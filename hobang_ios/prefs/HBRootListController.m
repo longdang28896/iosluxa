@@ -326,10 +326,6 @@ extern char **environ;
     NSDictionary *dict = [self loadPrefsDictionary];
     NSString *key = [specifier propertyForKey:@"key"];
     if (!key) return [specifier propertyForKey:@"default"];
-    if (dict[key] == nil && [key isEqualToString:kHBPrefKeepNativeAppLayout]) {
-        NSOperatingSystemVersion ver = [NSProcessInfo processInfo].operatingSystemVersion;
-        return @(ver.majorVersion < 16);
-    }
     return dict[key] ?: [specifier propertyForKey:@"default"];
 }
 

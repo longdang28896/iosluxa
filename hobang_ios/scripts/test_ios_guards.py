@@ -200,8 +200,12 @@ def test_ios13_18_scene_and_viewport_contracts() -> None:
         fail("Root.plist missing keepNativeAppLayout toggle specifier")
 
     prefs_m = (IOS_DIR / "src" / "Core" / "HBPreferences.m").read_text(encoding="utf-8")
-    if "kHBPrefKeepNativeAppLayout" not in prefs_m or "osVer.majorVersion < 16" not in prefs_m:
-        fail("HBPreferences.m missing keepNativeAppLayout persistence or iOS < 16 default logic")
+    if "kHBPrefKeepNativeAppLayout" not in prefs_m or "louhoangPrefsV3Migrated" not in prefs_m:
+        fail("HBPreferences.m missing keepNativeAppLayout persistence or v3 uniform-aspect migration")
+
+    pane_m = (IOS_DIR / "src" / "UI" / "HBPaneView.m").read_text(encoding="utf-8")
+    if "_floatingCloseButton.hidden = YES;" not in pane_m or "_closeButton.hidden = YES;" not in pane_m:
+        fail("HBPaneView.m must keep pane close X buttons hidden")
 
     dash = (IOS_DIR / "src" / "UI" / "HBDashboardController.m").read_text(encoding="utf-8")
     for token in ("self.view.clipsToBounds = YES", "win.clipsToBounds = YES", "effectiveCarViewportFrame"):

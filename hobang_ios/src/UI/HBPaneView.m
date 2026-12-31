@@ -612,11 +612,8 @@ static const CGFloat kHBHeaderHeight = 24.0;
 }
 
 - (void)updateFloatingCloseVisibility {
-    BOOL hasApp = (_currentBundleID.length > 0);
-    _floatingCloseButton.hidden = (_headerVisible || _locked || !hasApp);
-    if (!_floatingCloseButton.hidden) {
-        [_cardContentView bringSubviewToFront:_floatingCloseButton];
-    }
+    // Keep floating red X permanently hidden so apps and widgets stay clean without corner clutter.
+    _floatingCloseButton.hidden = YES;
 }
 
 - (void)setHeaderVisible:(BOOL)headerVisible {
@@ -632,7 +629,7 @@ static const CGFloat kHBHeaderHeight = 24.0;
     _scaleButton.hidden = YES;
     _swapMainButton.hidden = locked || !_canSwapToMain || (_currentBundleID.length == 0);
     _pickAppButton.hidden = locked;
-    _closeButton.hidden = locked || (_currentBundleID.length == 0);
+    _closeButton.hidden = YES;
     [self updateFloatingCloseVisibility];
     [self setNeedsLayout];
 }
@@ -675,7 +672,7 @@ static const CGFloat kHBHeaderHeight = 24.0;
     BOOL isWidget = (isMediaWidget || isClockWidget);
     _emptyAddButton.hidden = hasApp;
     _swapMainButton.hidden = _locked || !_canSwapToMain || !hasApp;
-    _closeButton.hidden = _locked || !hasApp;
+    _closeButton.hidden = YES;
     [self updateFloatingCloseVisibility];
     _statusLabel.hidden = YES;
     _mediaWidgetView.hidden = !isMediaWidget;
@@ -935,10 +932,8 @@ static const CGFloat kHBHeaderHeight = 24.0;
     }
 
     [_cardContentView bringSubviewToFront:_headerView];
-    _floatingCloseButton.frame = CGRectMake(MAX(6.0, w - 31.0), 7.0, 24.0, 24.0);
-    if (!_floatingCloseButton.hidden) {
-        [_cardContentView bringSubviewToFront:_floatingCloseButton];
-    }
+    _floatingCloseButton.hidden = YES;
+    _floatingCloseButton.frame = CGRectZero;
 
     CGFloat addW = MIN(184.0, MAX(96.0, _sceneContainerView.bounds.size.width - 24.0));
     CGFloat addH = MIN(44.0, MAX(32.0, _sceneContainerView.bounds.size.height - 20.0));

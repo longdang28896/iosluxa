@@ -202,7 +202,7 @@
 			<key>key</key>
 			<string>keepNativeAppLayout</string>
 			<key>label</key>
-			<string>Giữ bố cục gốc iPhone (co giãn khít 100% ô)</string>
+			<string>Ép khung gốc iPhone (Tắt = Tự căn chuẩn 1:1 không méo)</string>
 		</dict>
 		<dict>
 			<key>cell</key>

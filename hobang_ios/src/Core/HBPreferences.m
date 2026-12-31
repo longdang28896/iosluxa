@@ -215,7 +215,29 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
 
 - (void)reload {
     CFPreferencesAppSynchronize((__bridge CFStringRef)kHBPreferencesDomain);
-    NSDictionary *dict = [NSDictionary dictionaryWithContentsOfFile:[self prefsFilePath]] ?: @{};
+    NSDictionary *rawDict = [NSDictionary dictionaryWithContentsOfFile:[self prefsFilePath]] ?: @{};
+
+    // One-time v3 personalization migration: fix legacy iOS 15 forced-native distortion,
+    // clear stuck old wallpaper / hidden-header flags, and prioritize Google Maps + Chronograph.
+    if (![rawDict[@"louhoangPrefsV3Migrated"] boolValue]) {
+        NSMutableDictionary *migrated = [rawDict mutableCopy];
+        migrated[kHBPrefKeepNativeAppLayout] = @NO;
+        migrated[kHBPrefWallpaperEnabled] = @NO;
+        migrated[kHBPrefShowPaneHeaders] = @YES;
+        migrated[kHBPrefAutoFadeHeaders] = @YES;
+        NSArray *oldPanes = migrated[kHBPrefPaneApps];
+        BOOL alreadyPersonalized = ([oldPanes isKindOfClass:[NSArray class]] &&
+                                    [oldPanes containsObject:@"com.google.Maps"] &&
+                                    [oldPanes containsObject:kHBClockWidgetBundleID]);
+        if (!alreadyPersonalized) {
+            migrated[kHBPrefPaneApps] = @[@"", @"", @"", @""];
+        }
+        migrated[@"louhoangPrefsV3Migrated"] = @YES;
+        [migrated writeToFile:[self prefsFilePath] atomically:YES];
+        CFPreferencesAppSynchronize((__bridge CFStringRef)kHBPreferencesDomain);
+        rawDict = migrated;
+    }
+    NSDictionary *dict = rawDict;
 
     _enabled = [[self val:kHBPrefEnabled inDict:dict def:@YES] boolValue];
     _autoLaunchOnCarPlay = [[self val:kHBPrefAutoLaunch inDict:dict def:@YES] boolValue];
@@ -259,7 +281,7 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
     _showClockAndBattery = [[self val:kHBPrefShowClockBattery inDict:dict def:@NO] boolValue];
     _showVoiceButton = [[self val:kHBPrefShowVoiceBtn inDict:dict def:@NO] boolValue];
     _showLockButton = [[self val:kHBPrefShowLockBtn inDict:dict def:@NO] boolValue];
-    _wallpaperEnabled = [[self val:kHBPrefWallpaperEnabled inDict:dict def:@NO] boolValue];
+    _wallpaperEnabled = NO;
     _wallpaperDimLevel = MIN(85, MAX(0, [[self val:kHBPrefWallpaperDim inDict:dict def:@(45)] integerValue]));
     _reduceMotion = [[self val:kHBPrefReduceMotion inDict:dict def:@YES] boolValue];
     NSString *lang = [self val:kHBPrefLanguage inDict:dict def:@"vi"];
@@ -268,9 +290,8 @@ static void HBPreferencesDarwinCallback(CFNotificationCenterRef center,
     NSInteger hideDelay = [[self val:kHBPrefAutoHideDockDelay inDict:dict def:@(7)] integerValue];
     _autoHideDockDelay = MIN(10, MAX(5, hideDelay));
     _fullScreenSplit = [[self val:kHBPrefFullScreenSplit inDict:dict def:@NO] boolValue];
-    NSOperatingSystemVersion osVer = [NSProcessInfo processInfo].operatingSystemVersion;
-    BOOL defaultKeepNative = (osVer.majorVersion < 16);
-    _keepNativeAppLayout = [[self val:kHBPrefKeepNativeAppLayout inDict:dict def:@(defaultKeepNative)] boolValue];
+    // Always default NO across all iOS versions (including iOS 15) so scene bounds match pane aspect ratio 1:1 without stretching.
+    _keepNativeAppLayout = [[self val:kHBPrefKeepNativeAppLayout inDict:dict def:@NO] boolValue];
     _screenShrinkEnabled = [[self val:kHBPrefScreenShrinkEnabled inDict:dict def:@NO] boolValue];
     _screenShrinkBottomPct = MIN(35, MAX(0, [[self val:kHBPrefScreenShrinkBottomPct inDict:dict def:@(12)] integerValue]));
     _screenShrinkTopPct = MIN(35, MAX(0, [[self val:kHBPrefScreenShrinkTopPct inDict:dict def:@(0)] integerValue]));
