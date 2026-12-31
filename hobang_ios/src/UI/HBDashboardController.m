@@ -1441,6 +1441,20 @@ static const CGFloat kHBPaneSpacing = 9.0;
 - (BOOL)isBundleIDInstalled:(NSString *)bid {
     if (bid.length == 0) return NO;
     if ([bid isEqualToString:kHBMediaWidgetBundleID] || [bid isEqualToString:kHBClockWidgetBundleID]) return YES;
+    // 1. Chính xác nhất trong SpringBoard: SBApplicationController
+    @try {
+        Class sbCtrlCls = objc_getClass("SBApplicationController");
+        SEL sharedSel = NSSelectorFromString(@"sharedInstance");
+        SEL appSel = NSSelectorFromString(@"applicationWithBundleIdentifier:");
+        if (sbCtrlCls && [sbCtrlCls respondsToSelector:sharedSel]) {
+            id ctrl = ((id (*)(id, SEL))objc_msgSend)(sbCtrlCls, sharedSel);
+            if (ctrl && [ctrl respondsToSelector:appSel]) {
+                id sbApp = ((id (*)(id, SEL, id))objc_msgSend)(ctrl, appSel, bid);
+                if (sbApp != nil) return YES;
+            }
+        }
+    } @catch (NSException *e) {}
+    // 2. LaunchServices workspace
     @try {
         Class wsCls = objc_getClass("LSApplicationWorkspace");
         SEL defSel = NSSelectorFromString(@"defaultWorkspace");
@@ -1448,11 +1462,57 @@ static const CGFloat kHBPaneSpacing = 9.0;
         if (wsCls && [wsCls respondsToSelector:defSel]) {
             id ws = ((id (*)(id, SEL))objc_msgSend)(wsCls, defSel);
             if (ws && [ws respondsToSelector:instSel]) {
-                return ((BOOL (*)(id, SEL, id))objc_msgSend)(ws, instSel, bid);
+                if (((BOOL (*)(id, SEL, id))objc_msgSend)(ws, instSel, bid)) return YES;
+            }
+        }
+    } @catch (NSException *e) {}
+    // 3. Fallback LSApplicationProxy (appState.isInstalled / isInstalled)
+    @try {
+        Class proxyCls = objc_getClass("LSApplicationProxy");
+        SEL forIdSel = NSSelectorFromString(@"applicationProxyForIdentifier:");
+        if (proxyCls && [proxyCls respondsToSelector:forIdSel]) {
+            id proxy = ((id (*)(id, SEL, id))objc_msgSend)(proxyCls, forIdSel, bid);
+            if (proxy) {
+                if ([proxy respondsToSelector:NSSelectorFromString(@"appState")]) {
+                    id state = ((id (*)(id, SEL))objc_msgSend)(proxy, NSSelectorFromString(@"appState"));
+                    if (state && [state respondsToSelector:NSSelectorFromString(@"isInstalled")]) {
+                        if (((BOOL (*)(id, SEL))objc_msgSend)(state, NSSelectorFromString(@"isInstalled"))) return YES;
+                    }
+                }
+                if ([proxy respondsToSelector:NSSelectorFromString(@"isInstalled")]) {
+                    if (((BOOL (*)(id, SEL))objc_msgSend)(proxy, NSSelectorFromString(@"isInstalled"))) return YES;
+                }
             }
         }
     } @catch (NSException *e) {}
     return NO;
+}
+
+- (nullable NSString *)resolvedGoogleMapsBundleID {
+    for (NSString *cand in @[@"com.google.Maps", @"com.google.maps", @"com.google.Maps.ios"]) {
+        if ([self isBundleIDInstalled:cand]) return cand;
+    }
+    @try {
+        Class sbCtrlCls = objc_getClass("SBApplicationController");
+        SEL sharedSel = NSSelectorFromString(@"sharedInstance");
+        SEL allSel = NSSelectorFromString(@"allApplications");
+        if (sbCtrlCls && [sbCtrlCls respondsToSelector:sharedSel]) {
+            id ctrl = ((id (*)(id, SEL))objc_msgSend)(sbCtrlCls, sharedSel);
+            if (ctrl && [ctrl respondsToSelector:allSel]) {
+                NSArray *apps = ((id (*)(id, SEL))objc_msgSend)(ctrl, allSel);
+                for (id sbApp in apps) {
+                    NSString *bid = [sbApp respondsToSelector:@selector(bundleIdentifier)]
+                        ? ((id (*)(id, SEL))objc_msgSend)(sbApp, @selector(bundleIdentifier))
+                        : nil;
+                    if (![bid isKindOfClass:[NSString class]] || bid.length == 0) continue;
+                    if ([bid.lowercaseString rangeOfString:@"google.maps"].location != NSNotFound) {
+                        return bid;
+                    }
+                }
+            }
+        }
+    } @catch (NSException *e) {}
+    return nil;
 }
 
 - (NSString *)firstInstalledBundleIDFromCandidates:(NSArray<NSString *> *)candidates excluding:(nullable NSString *)excludeBid {
@@ -1465,7 +1525,37 @@ static const CGFloat kHBPaneSpacing = 9.0;
 
 - (void)ensureSmartDefaultPanesIfEmptyForVisibleCount:(NSInteger)visibleCount forceApplyPreset:(BOOL)forcePreset isEntertainment:(BOOL)entertainment {
     HBPreferences *prefs = [HBPreferences sharedInstance];
+    NSString *googleMapBid = [self resolvedGoogleMapsBundleID];
+
     if (!forcePreset) {
+        // Nếu người dùng đã cài Google Maps (hoặc vừa cài thêm) mà Ô 1 vẫn đang lưu Apple Maps mặc định từ trước -> tự nâng cấp sang Google Maps 1 lần
+        NSString *slot0 = [prefs bundleIDForPaneIndex:0];
+        NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+        if (googleMapBid.length > 0 &&
+            (slot0.length == 0 || [slot0 isEqualToString:@"com.apple.Maps"]) &&
+            ![ud boolForKey:@"HB_V4_AutoSwitchedToGoogleMaps"]) {
+            [prefs setBundleID:googleMapBid forPaneIndex:0];
+            [ud setBool:YES forKey:@"HB_V4_AutoSwitchedToGoogleMaps"];
+            NSUInteger appleIdx = [self.recentAppBundleIDs indexOfObject:@"com.apple.Maps"];
+            if (appleIdx != NSNotFound) {
+                [self.recentAppBundleIDs removeObject:googleMapBid];
+                if (appleIdx < self.recentAppBundleIDs.count) {
+                    [self.recentAppBundleIDs replaceObjectAtIndex:appleIdx withObject:googleMapBid];
+                } else {
+                    [self.recentAppBundleIDs insertObject:googleMapBid atIndex:0];
+                }
+                [self.dockBar updateRecentAppBundleIDs:self.recentAppBundleIDs];
+            }
+        }
+
+        if (googleMapBid.length == 0 && ([slot0 isEqualToString:@"com.apple.Maps"] || slot0.length == 0) && ![ud boolForKey:@"HB_V4_ShownMissingGoogleMapsHint"]) {
+            [ud setBool:YES forKey:@"HB_V4_ShownMissingGoogleMapsHint"];
+            __weak typeof(self) weakSelf = self;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [weakSelf showHudMessage:HBStr(@"Chưa thấy app Google Maps trên iPhone — hãy tải từ App Store", @"Google Maps app not found on iPhone — install from App Store")];
+            });
+        }
+
         BOOL anyAssigned = NO;
         for (NSInteger i = 0; i < visibleCount; i++) {
             if ([prefs bundleIDForPaneIndex:i].length > 0) { anyAssigned = YES; break; }
@@ -1474,7 +1564,20 @@ static const CGFloat kHBPaneSpacing = 9.0;
     }
 
     // Ưu tiên Google Maps (App Store) làm bản đồ mặc định số 1 theo yêu cầu Louhoang288
-    NSString *bestMap = [self firstInstalledBundleIDFromCandidates:@[@"com.google.Maps", @"vn.vietmap.live", @"com.vietmap.live", @"com.waze.iphone", @"com.apple.Maps"] excluding:nil];
+    NSString *bestMap = googleMapBid;
+    if (bestMap.length == 0) {
+        bestMap = [self firstInstalledBundleIDFromCandidates:@[@"vn.vietmap.live", @"com.vietmap.live", @"com.waze.iphone", @"com.apple.Maps"] excluding:nil];
+        NSUserDefaults *ud = [NSUserDefaults standardUserDefaults];
+        if (![ud boolForKey:@"HB_V4_ShownMissingGoogleMapsHint"]) {
+            [ud setBool:YES forKey:@"HB_V4_ShownMissingGoogleMapsHint"];
+            __weak typeof(self) weakSelf = self;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                [weakSelf showHudMessage:HBStr(@"Chưa thấy app Google Maps trên iPhone — hãy tải từ App Store", @"Google Maps app not found on iPhone — install from App Store")];
+            });
+        }
+    } else {
+        [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"HB_V4_AutoSwitchedToGoogleMaps"];
+    }
     if (bestMap.length == 0 && prefs.enabledApps.count > 0) bestMap = prefs.enabledApps.firstObject;
 
     NSString *bestVideo = [self firstInstalledBundleIDFromCandidates:@[@"com.google.ios.youtube", @"com.zing.mp3", @"com.spotify.client", @"com.apple.Music"] excluding:bestMap];
